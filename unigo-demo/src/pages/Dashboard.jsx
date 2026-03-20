@@ -2,13 +2,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, MapPin, Calendar, Clock, Navigation, AlertCircle, CarFront } from 'lucide-react';
 import { getViajesDisponibles } from '../services/viajes.service';
-import { logout } from '../services/auth.service';
 
 export default function Dashboard() {
   const [viajes, setViajes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const navigate = useNavigate();
+  const [filtroDestino, setFiltroDestino] = useState('');
 
   useEffect(() => {
     cargarViajes();
@@ -26,46 +25,39 @@ export default function Dashboard() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
   const formatDate = (dateString) => {
     const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' };
     return new Date(dateString).toLocaleDateString('es-ES', options);
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-12">
-      {/* Navbar Minimalista */}
-      <nav className="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <div className="flex items-center gap-2">
-              <div className="bg-blue-600 text-white p-1.5 rounded-lg">
-                <Navigation size={22} strokeWidth={2.5} />
-              </div>
-              <span className="font-extrabold text-xl tracking-tight text-slate-900">UniGo</span>
-            </div>
-            
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-red-600 bg-slate-100 hover:bg-red-50 px-4 py-2 rounded-xl transition-colors duration-200"
-            >
-              <LogOut size={16} />
-              <span className="hidden sm:inline">Cerrar Sesión</span>
-            </button>
-          </div>
-        </div>
-      </nav>
+  const viajesFiltrados = viajes.filter(v => 
+    v.destino.toLowerCase().includes(filtroDestino.toLowerCase()) || 
+    v.origen.toLowerCase().includes(filtroDestino.toLowerCase())
+  );
 
-      {/* Header/Title Section */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        <div className="mb-8">
+  return (
+    <div className="pb-12">
+      <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+        <div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Viajes Disponibles</h1>
           <p className="mt-2 text-slate-500 font-medium">Encuentra y reserva tu próximo trayecto al campus o a casa.</p>
         </div>
+        
+        <div className="w-full sm:w-72">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Buscar por ciudad o destino..."
+              className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+              value={filtroDestino}
+              onChange={(e) => setFiltroDestino(e.target.value)}
+            />
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <MapPin className="h-5 w-5 text-slate-400" />
+            </div>
+          </div>
+        </div>
+      </div>
 
         {/* Content Area */}
         {loading ? (
@@ -85,17 +77,17 @@ export default function Dashboard() {
               Reintentar
             </button>
           </div>
-        ) : viajes.length === 0 ? (
+        ) : viajesFiltrados.length === 0 ? (
           <div className="bg-white border text-center border-slate-200 rounded-2xl p-12 flex flex-col items-center shadow-sm">
             <div className="bg-blue-50 text-blue-400 p-4 rounded-full mb-4">
               <CarFront size={40} />
             </div>
-            <h3 className="text-xl font-bold text-slate-800">No hay viajes disponibles</h3>
-            <p className="text-slate-500 mt-2">Vuelve más tarde para ver si algún conductor ha publicado un nuevo trayecto.</p>
+            <h3 className="text-xl font-bold text-slate-800">No se encontraron resultados</h3>
+            <p className="text-slate-500 mt-2">Prueba a buscar otro destino u origen.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {viajes.map((viaje) => (
+            {viajesFiltrados.map((viaje) => (
               <div key={viaje.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-shadow duration-300 group flex flex-col">
                 <div className="bg-blue-50/50 p-5 border-b border-slate-100 flex items-start gap-4">
                   <div className="flex flex-col items-center justify-center pt-1">
@@ -134,7 +126,6 @@ export default function Dashboard() {
             ))}
           </div>
         )}
-      </main>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import axios from 'axios';
 
-// La URL Base del Backend
 const API_URL = 'http://localhost:8080/api';
 
 const api = axios.create({
@@ -10,36 +9,91 @@ const api = axios.create({
   },
 });
 
-// Interceptor de peticiones
+// Interceptor de Peticiones
 api.interceptors.request.use(
   (config) => {
-    // Evitamos enviar el token en la ruta de login o register (que son públicas)
-    if (!config.url.startsWith('/auth')) {
-      const token = localStorage.getItem('accessToken');
-      if (token) {
-        config.headers['Authorization'] = `Bearer ${token}`;
-      }
+    const token = localStorage.getItem('accessToken');
+    if (token && !config.url.startsWith('/auth')) {
+      config.headers['Authorization'] = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Interceptor de respuestas para manejar errores globales (ej: 401)
-api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-  (error) => {
-    // Si el token expira o es inválido, forzamos logout
-    if (error.response && error.response.status === 401) {
-      // Opcionalmente podemos intentar un flujo de refresh token aquí
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      // Podríamos redirigir usando window.location.href = '/login' si no queremos depender del router aquí
+// Variables para evitar múltiples llamadas de refresh simultáneas
+let isRefreshing = false;
+let failedQueue = [];
+
+const processQueue = (error, token = null) => {
+  failedQueue.forEach(prom => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
     }
+  });
+  failedQueue = [];
+};
+
+// Interceptor de Respuestas
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    // Si el error es 401 y no es ya una petición de auth/refresh (para evitar bucle infinito)
+    if (error.response?.status === 401 && !originalRequest._retry && !originalRequest.url.includes('/auth/login')) {
+      if (isRefreshing) {
+        return new Promise(function(resolve, reject) {
+          failedQueue.push({ resolve, reject });
+        }).then(token => {
+          originalRequest.headers['Authorization'] = 'Bearer ' + token;
+          return api(originalRequest);
+        }).catch(err => {
+          return Promise.reject(err);
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) {
+        // No hay refresh token, cerrar sesión directamente
+        localStorage.removeItem('accessToken');
+        window.dispatchEvent(new Event('auth:logout'));
+        return Promise.reject(error);
+      }
+
+      return new Promise(function (resolve, reject) {
+        axios.post(`${API_URL}/auth/refresh`, { refresh: refreshToken })
+          .then(({ data }) => {
+            const newAccessToken = data.access;
+            const newRefreshToken = data.refresh;
+            
+            localStorage.setItem('accessToken', newAccessToken);
+            localStorage.setItem('refreshToken', newRefreshToken);
+            
+            api.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+            originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
+            
+            processQueue(null, newAccessToken);
+            resolve(api(originalRequest));
+          })
+          .catch((err) => {
+            processQueue(err, null);
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            window.dispatchEvent(new Event('auth:logout'));
+            reject(err);
+          })
+          .finally(() => {
+            isRefreshing = false;
+          });
+      });
+    }
+
     return Promise.reject(error);
   }
 );

@@ -193,3 +193,116 @@ Manejo de Errores Comunes
 400 Bad Request: Error de validación en los datos enviados o lógica de negocio (ej. el id del path no coincide con el del body).
 
 409 Conflict: Intento de crear un recurso duplicado.
+
+
+Markdown
+# Documentación API REST - Krono (UniGO) Backend
+
+## Configuración General
+- **URL Base:** `http://localhost:8080/api`
+- **Content-Type:** `application/json`
+- **Autenticación:** Las rutas bajo `/user/**` (requieren rol USER) y `/admin/**` (requieren rol ADMIN) necesitan el token JWT en la cabecera HTTP:
+  `Authorization: Bearer <access_token>`
+
+---
+
+## 1. Autenticación (Público)
+Rutas base: `/auth`
+
+### 1.1. Iniciar Sesión
+- **Método:** `POST` | **Ruta:** `/auth/login`
+- **Body (`LoginRequest`):** `{"username": "admin", "password": "password"}`
+- **Respuesta (200 OK):** `{"access": "token...", "refresh": "token..."}`
+
+### 1.2. Registro de Usuario
+- **Método:** `POST` | **Ruta:** `/auth/register`
+- **Body (`RegisterRequest`):** `{"nombre": "A", "username": "B", "email": "C", "password": "D"}`
+- **Respuesta (200 OK):** El token JWT se devuelve en la **cabecera** de la respuesta (`Authorization`), el body estará vacío.
+
+### 1.3. Refrescar Token
+- **Método:** `POST` | **Ruta:** `/auth/refresh`
+- **Body (`RefreshDTO`):** `{"refresh": "tu_refresh_token"}`
+- **Respuesta (200 OK):** `{"access": "nuevo_token...", "refresh": "nuevo_token..."}`
+
+---
+
+## 2. Endpoints de Usuario (`/user/**`)
+
+### Viajes (`/user/viajes`)
+- `GET /user/viajes`: Ver mis viajes publicados (solo Conductores).
+- `GET /user/viajes/{id}`: Ver un viaje específico mío por ID.
+- `POST /user/viajes`: Crear un viaje. Body: `ViajeRequest`.
+- `PUT /user/viajes/{id}`: Actualizar un viaje mío. Body: `ViajeRequest`.
+- `DELETE /user/viajes/{id}`: Eliminar un viaje mío.
+- `GET /user/viajes/disponibles`: Ver todos los viajes en estado DISPONIBLE (para Pasajeros).
+
+### Vehículos (`/user/vehiculos`)
+- `GET /user/vehiculos`: Ver mis vehículos.
+- `GET /user/vehiculos/{idVehiculo}`: Ver mi vehículo por ID.
+- `POST /user/vehiculos`: Añadir un vehículo. Body: `VehiculoRequest`.
+- `PUT /user/vehiculos/{idVehiculo}`: Actualizar mi vehículo. Body: `VehiculoRequest`.
+- `DELETE /user/vehiculos/{idVehiculo}`: Eliminar mi vehículo.
+
+### Pasajeros (`/user/pasajeros`)
+- `GET /user/pasajeros/{idUsuario}`: Obtener el perfil de pasajero asociado a un ID de usuario.
+
+### Conductores (`/user/conductores`)
+- `GET /user/conductores/me`: Obtener mi propio perfil de conductor.
+- `GET /user/conductores/searchByReputacion?mayorQue={float}`: Buscar conductores con reputación mayor o igual a la indicada.
+
+---
+
+## 3. Endpoints de Administrador (`/admin/**`)
+*Nota: Estas rutas requieren que el token JWT contenga el rol `ADMIN`.*
+
+### Viajes (`/admin/viajes`)
+- `GET /admin/viajes`: Obtener todos los viajes del sistema.
+- `GET /admin/viajes/{id}`: Obtener cualquier viaje por ID.
+- `POST /admin/viajes?idConductor={int}`: Crear un viaje asignándolo a un conductor específico. Body: `ViajeRequest`.
+- `PUT /admin/viajes/{id}?idConductor={int}`: Actualizar cualquier viaje. Body: `ViajeRequest`.
+- `DELETE /admin/viajes/{id}`: Eliminar cualquier viaje.
+- `GET /admin/viajes/estado?estado={String}`: Buscar todos los viajes por un estado (DISPONIBLE, COMPLETADO, CANCELADO).
+- `PUT /admin/viajes/{id}/estado?estado={String}`: Cambiar manualmente el estado de un viaje.
+
+### Vehículos (`/admin/vehiculos`)
+- `GET /admin/vehiculos`: Obtener todos los vehículos del sistema.
+- `GET /admin/vehiculos/{id}`: Obtener cualquier vehículo por ID.
+- `POST /admin/vehiculos?idConductor={int}`: Crear un vehículo para un conductor. Body: `VehiculoRequest`.
+- `PUT /admin/vehiculos/{id}?idConductor={int}`: Actualizar cualquier vehículo. Body: `VehiculoRequest`.
+- `DELETE /admin/vehiculos/{id}`: Eliminar cualquier vehículo.
+
+### Pasajeros (`/admin/pasajeros`)
+- `GET /admin/pasajeros`: Obtener todos los pasajeros.
+- `GET /admin/pasajeros/{idUsuario}`: Obtener un pasajero específico.
+- `POST /admin/pasajeros/{idUsuario}`: Crear manualmente un perfil de pasajero para un usuario existente.
+
+### Conductores (`/admin/conductores`)
+- `GET /admin/conductores`: Obtener todos los conductores.
+- `GET /admin/conductores/{idUsuario}`: Obtener un conductor por su ID de usuario.
+- `POST /admin/conductores?idUsuario={int}`: Crear un perfil de conductor para un usuario.
+- `PUT /admin/conductores/{idUsuario}?idConductor={int}&reputacion={float}`: Actualizar la reputación de un conductor manualmente.
+- `DELETE /admin/conductores/{idUsuario}`: Eliminar un perfil de conductor.
+- `GET /admin/conductores/searchByReputacion?mayorQue={float}`: Buscar conductores por reputación mínima.
+
+---
+
+## 4. Modelos de Datos de Intercambio (DTOs)
+
+### ViajeRequest
+```json
+{
+  "origen": "string",
+  "destino": "string",
+  "fechaSalida": "YYYY-MM-DD",
+  "plazasDisponibles": 0,
+  "precioPorPlaza": 0.0
+}
+VehiculoRequest
+JSON
+{
+  "marca": "string",
+  "modelo": "string",
+  "color": "string",
+  "matricula": "string"
+}
+(Para las respuestas (Responses), el backend devuelve las mismas propiedades incluyendo los identificadores id, más relaciones como la lista de vehiculos dentro de un conductor o las reservas dentro de un viaje).

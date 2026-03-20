@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Car, Lock, User, ArrowRight, Loader2 } from 'lucide-react';
 import { login } from '../services/auth.service';
+import { useAuth } from '../context/AuthContext';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -10,6 +13,7 @@ export default function Login() {
   const [error, setError] = useState('');
   
   const navigate = useNavigate();
+  const { loginContext } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -17,9 +21,12 @@ export default function Login() {
     setLoading(true);
     
     try {
-      await login(username, password);
-      // Redirigir al dashboard tras login exitoso
-      navigate('/dashboard');
+      const data = await login(username, password);
+      if (data && data.access) {
+        // Enviar tokens al context global, él se encarga de checkAuth()
+        loginContext(data.access, data.refresh);
+        navigate('/dashboard'); // MainLayout y Routes redirigirán al Admin si aplica
+      }
     } catch (err) {
       setError('Credenciales inválidas o error en el servidor. Revisa los datos.');
     } finally {
@@ -53,55 +60,33 @@ export default function Login() {
           )}
           
           <div className="space-y-4">
-            <div>
-              <label htmlFor="username" className="block text-sm font-semibold text-slate-700 mb-1">
-                Usuario
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-slate-400" />
-                </div>
-                <input
-                  id="username"
-                  name="username"
-                  type="text"
-                  required
-                  className="appearance-none relative block w-full pl-10 pr-3 py-3 border border-slate-300 placeholder-slate-400 text-slate-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm transition-all duration-200"
-                  placeholder="Ej: juan.perez"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                />
-              </div>
-            </div>
+            <Input
+              id="username"
+              name="username"
+              type="text"
+              label="Usuario"
+              icon={User}
+              required
+              placeholder="Ej: juan.perez"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
             
-            <div>
-              <label htmlFor="password" className="block text-sm font-semibold text-slate-700 mb-1">
-                Contraseña
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-slate-400" />
-                </div>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  required
-                  className="appearance-none relative block w-full pl-10 pr-3 py-3 border border-slate-300 placeholder-slate-400 text-slate-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm transition-all duration-200"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-            </div>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              label="Contraseña"
+              icon={Lock}
+              required
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </div>
 
           <div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="group relative w-full flex justify-center items-center py-3.5 px-4 border border-transparent text-sm font-bold rounded-xl text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-70 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg"
-            >
+            <Button type="submit" disabled={loading} className="w-full group">
               {loading ? (
                  <Loader2 className="animate-spin h-5 w-5 text-white" />
               ) : (
@@ -110,7 +95,13 @@ export default function Login() {
                   <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </>
               )}
-            </button>
+            </Button>
+          </div>
+          
+          <div className="text-center mt-4">
+            <p className="text-sm text-slate-600">
+              ¿No tienes cuenta? <Link to="/register" className="font-bold text-blue-600 hover:text-blue-500">Regístrate</Link>
+            </p>
           </div>
         </form>
       </div>
