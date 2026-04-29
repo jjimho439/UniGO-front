@@ -1,9 +1,13 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Plus, Trash2, Loader2, MapPin, Calendar, Users, Eye } from 'lucide-react';
+import { USE_MOCK, mockDelay, mockViajes } from '../services/mock-data';
 import { getMisViajes, createViaje, deleteViaje } from '../services/viajes.service';
-import { Plus, Trash2, Loader2, MapPin, Calendar, Users } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Card from '../components/ui/Card';
+import Badge from '../components/ui/Badge';
+import EmptyState from '../components/ui/EmptyState';
 
 export default function MisViajes() {
   const [viajes, setViajes] = useState([]);
@@ -20,7 +24,14 @@ export default function MisViajes() {
   const cargarViajes = async () => {
     try {
       setLoading(true);
-      const data = await getMisViajes();
+      let data;
+      if (USE_MOCK) {
+        await mockDelay();
+        // Simula viajes del conductor logueado (id=1)
+        data = mockViajes.filter(v => v.conductorId === 1);
+      } else {
+        data = await getMisViajes();
+      }
       setViajes(Array.isArray(data) ? data : []);
     } catch (err) {
       if (err.response?.status === 404) {
@@ -35,7 +46,18 @@ export default function MisViajes() {
     e.preventDefault();
     setFormLoading(true);
     try {
-      await createViaje(form);
+      if (USE_MOCK) {
+        await mockDelay(600);
+        const nuevoViaje = {
+          id: mockViajes.length + 1,
+          conductorId: 1,
+          ...form,
+          estadoViaje: 'DISPONIBLE',
+        };
+        mockViajes.push(nuevoViaje);
+      } else {
+        await createViaje(form);
+      }
       setIsFormOpen(false);
       setForm({ origen: '', destino: '', fechaSalida: '', plazasDisponibles: 1, precioPorPlaza: 1.0 });
       cargarViajes();
@@ -49,7 +71,13 @@ export default function MisViajes() {
   const handleEliminar = async (id) => {
     if (window.confirm('¿Cancelar este viaje?')) {
       try {
-        await deleteViaje(id);
+        if (USE_MOCK) {
+          await mockDelay(300);
+          const idx = mockViajes.findIndex(v => v.id === id);
+          if (idx > -1) mockViajes[idx].estadoViaje = 'CANCELADO';
+        } else {
+          await deleteViaje(id);
+        }
         cargarViajes();
       } catch (err) {
         alert('Error eliminando viaje');
@@ -57,9 +85,13 @@ export default function MisViajes() {
     }
   };
 
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('es-ES', { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
+    <div className="pb-12">
+      <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900">Mis Viajes Publicados</h1>
           <p className="text-slate-500">Gestiona los trayectos que ofreces como conductor.</p>
@@ -90,12 +122,16 @@ export default function MisViajes() {
       )}
 
       {loading ? (
-        <div className="animate-pulse h-32 bg-slate-200 rounded-2xl w-full"></div>
-      ) : viajes.length === 0 ? (
-        <div className="text-center p-12 bg-white rounded-2xl border border-slate-200">
-          <MapPin size={48} className="mx-auto text-slate-300 mb-4" />
-          <h3 className="text-xl font-bold text-slate-700">No has publicado viajes</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+          {[1, 2, 3].map(i => <div key={i} className="h-40 bg-slate-200 rounded-2xl"></div>)}
         </div>
+      ) : viajes.length === 0 ? (
+        <EmptyState
+          icon={MapPin}
+          title="No has publicado viajes"
+          description="Publica tu primer viaje y empieza a compartir ruta con otros estudiantes."
+          action={<Button onClick={() => setIsFormOpen(true)} className="gap-2"><Plus size={18} /> Publicar Viaje</Button>}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
            {viajes.map((viaje) => (
@@ -103,21 +139,33 @@ export default function MisViajes() {
                 <div className="bg-slate-50 p-4 border-b border-slate-100 flex justify-between items-start">
                   <div>
                     <h4 className="font-bold text-slate-800">{viaje.origen} → {viaje.destino}</h4>
-                    <p className="text-sm text-slate-500 font-medium">{viaje.fechaSalida}</p>
+                    <p className="text-sm text-slate-500 font-medium mt-1">{formatDate(viaje.fechaSalida)}{viaje.horaSalida ? ` · ${viaje.horaSalida}` : ''}</p>
                   </div>
-                  <span className={`px-2 py-1 text-xs font-bold rounded-full ${viaje.estadoViaje === 'DISPONIBLE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
-                    {viaje.estadoViaje}
-                  </span>
+                  <Badge status={viaje.estadoViaje} />
                 </div>
-                <div className="p-4 flex gap-4 text-sm justify-between">
-                  <div className="text-slate-600">
-                     <span>Plazas: <b>{viaje.plazasDisponibles}</b></span>
-                     <span className="mx-2">•</span>
-                     <span>Precio: <b>{viaje.precioPorPlaza}€</b></span>
+                <div className="p-4 space-y-3">
+                  <div className="flex gap-4 text-sm text-slate-600">
+                    <span>Plazas: <b>{viaje.plazasDisponibles}</b></span>
+                    <span>•</span>
+                    <span>Precio: <b>{viaje.precioPorPlaza}€</b></span>
                   </div>
-                  <button onClick={() => handleEliminar(viaje.id)} className="text-red-500 hover:text-red-700">
-                    <Trash2 size={18} />
-                  </button>
+                  <div className="flex gap-2 pt-2">
+                    <Link to={`/viaje/${viaje.id}/reservas`} className="flex-1">
+                      <Button variant="secondary" className="w-full text-sm py-2 gap-1.5">
+                        <Eye size={15} /> Reservas
+                      </Button>
+                    </Link>
+                    <Link to={`/viaje/${viaje.id}`} className="flex-1">
+                      <Button variant="outline" className="w-full text-sm py-2">
+                        Ver Viaje
+                      </Button>
+                    </Link>
+                    {viaje.estadoViaje === 'DISPONIBLE' && (
+                      <button onClick={() => handleEliminar(viaje.id)} className="text-slate-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition">
+                        <Trash2 size={18} />
+                      </button>
+                    )}
+                  </div>
                 </div>
              </Card>
            ))}
