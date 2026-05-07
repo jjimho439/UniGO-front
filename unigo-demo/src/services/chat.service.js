@@ -37,6 +37,8 @@ const mockService = {
 };
 
 // ─── API implementations ────────────────────────────────────
+//todo: Ver como integrar con WebSockets
+
 export const getMisChats = async () => {
   if (USE_MOCK) return mockService.getMisChats();
   const response = await api.get('/user/chats');

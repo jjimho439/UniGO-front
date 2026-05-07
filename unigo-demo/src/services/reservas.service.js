@@ -54,9 +54,21 @@ export const getReservasPasajero = async () => {
   return response.data;
 };
 
+export const getReservaById = async (id) => {
+  if (USE_MOCK) return mockService.getReservasPasajero().then(reservas => reservas.find(r => r.id === id));
+  const response = await api.get(`/user/reservas/${id}`);
+  return response.data;
+};
+
+export const getReservaByEstado = async (estado) => {
+  if (USE_MOCK) return mockService.getReservasPasajero().then(reservas => reservas.find(r => r.estado === estado));
+  const response = await api.get(`/user/reservas/estado?estado=${estado}`);
+  return response.data;
+};
+
 export const createReserva = async (idViaje) => {
   if (USE_MOCK) return mockService.createReserva(idViaje);
-  const response = await api.post('/user/reservas', { viajeId: idViaje });
+  const response = await api.post(`/user/reservas?idViaje=${idViaje}`);
   return response.data;
 };
 
@@ -66,6 +78,13 @@ export const cancelarReserva = async (idReserva) => {
   return response.data;
 };
 
+export const valorarReserva = async (idReserva, idViaje, valNum, valText) => {
+  const response = await api.put(`/user/reservas/${idReserva}/valorar?idViaje=${idViaje}&valNum=${valNum}&valText=${valText}`);
+  return response.data;
+};
+
+// Se ven en viaje pero se puede hacer
+/*
 export const getReservasConductor = async () => {
   if (USE_MOCK) return mockService.getReservasConductor();
   const response = await api.get('/user/conductor/reservas');
@@ -83,3 +102,4 @@ export const updateEstadoReserva = async (idReserva, estado) => {
   const response = await api.put(`/user/reservas/${idReserva}/estado?estado=${estado}`);
   return response.data;
 };
+*/

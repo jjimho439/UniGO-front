@@ -6,6 +6,11 @@ export const getViajesDisponibles = async () => {
   return response.data;
 };
 
+export const getHistorialViajes = async () => {
+  const response = await api.get('/user/viajes/historial');
+  return response.data;
+};
+
 // Para Conductores (Mis Viajes)
 export const getMisViajes = async () => {
   const response = await api.get('/user/viajes');
@@ -17,18 +22,33 @@ export const getViajeById = async (id) => {
   return response.data;
 };
 
-export const createViaje = async (viajeData) => {
-  // viajeData: { origen, destino, fechaSalida, plazasDisponibles, precioPorPlaza }
-  const response = await api.post('/user/viajes', viajeData);
+export const createViaje = async (viajeRequest) => {
+  // viajeRequest: { origen, destino, fechaSalida, plazasDisponibles, precioPorPlaza }
+  const response = await api.post('/user/viajes', viajeRequest);
   return response.data;
 };
 
-export const updateViaje = async (id, viajeData) => {
-  const response = await api.put(`/user/viajes/${id}`, viajeData);
+export const updateViaje = async (id, viajRequest) => {
+  const response = await api.put(`/user/viajes/${id}`, viajRequest);
   return response.data;
 };
 
 export const deleteViaje = async (id) => {
   const response = await api.delete(`/user/viajes/${id}`);
+  return response.data;
+};
+
+export const cambiaEstadoViaje = async (id, estado) => {
+  const response = await api.put(`/user/viajes/${id}/estado?estado=${estado}`);
+  return response.data;
+};
+
+export const cancelarReservaConductor = async (idViaje, idReserva) => {
+  const response = await api.put(`/user/reservas/${idViaje}/reserva/${idReserva}/cancelar`);
+  return response.data;
+};
+
+export const confirmarReservaConductor = async (idViaje, idReserva) => {
+  const response = await api.put(`/user/reservas/${idViaje}/reserva/${idReserva}/confirmar`);
   return response.data;
 };
