@@ -32,7 +32,7 @@ const mockService = {
 
 // ─── API implementations ────────────────────────────────────
 
-// todo: encajar estas en conductor y pasajero respectivamente
+// todo: Crear endpoints Backend y encajar estas en conductor y pasajero respectivamente
 export const getValoracionesRecibidas = async () => {
   if (USE_MOCK) return mockService.getValoracionesRecibidas();
   const response = await api.get('/user/valoraciones/recibidas');
