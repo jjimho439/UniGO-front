@@ -11,7 +11,7 @@ import StarRating from '../components/ui/StarRating';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import { USE_MOCK, mockDelay, mockViajes } from '../services/mock-data';
-import { getViajeById, getReservasViaje } from '../services/viajes.service';
+import { getViajeByIdPasajero, getReservasViaje } from '../services/viajes.service';
 import { createReserva } from '../services/reservas.service';
 
 // Fix Leaflet default marker icon issue
@@ -56,7 +56,8 @@ export default function DetalleViaje() {
         await mockDelay();
         viajeData = mockViajes.find(v => v.id === Number(id));
       } else {
-        viajeData = await getViajeById(id);
+        // todo: separar de getViajeById que es para el conductor del viaje, que debera cambiar el aspecto de la pantalla de detalles
+        viajeData = await getViajeByIdPasajero(id);
       }
       setViaje(viajeData);
       

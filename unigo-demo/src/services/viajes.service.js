@@ -1,6 +1,12 @@
 import api from './api';
 
 // Para Pasajeros
+// todo: DOS PAGINAS DISTINTAS PARA EL CONDUCTOR Y EL PASAJERO, YA QUE LOS ENDPOINTS SON DIFERENTES
+export const getViajeByIdPasajero = async (idViaje) => {
+  const response = await api.get(`/user/viajes/${idViaje}/pasajero`);
+  return response.data;
+};
+
 export const getViajesDisponibles = async () => {
   const response = await api.get('/user/viajes/disponibles');
   return response.data;
