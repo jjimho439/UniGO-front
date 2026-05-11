@@ -22,6 +22,12 @@ export const getViajeById = async (id) => {
   return response.data;
 };
 
+// parche para obtener las reservas de un viaje, ya que no se incluye en el getViajeById
+export const getReservasViaje = async (idViaje) => {
+  const response = await api.get(`/user/viajes/${idViaje}/reservas`);
+  return response.data;
+}
+
 export const createViaje = async (viajeRequest) => {
   // viajeRequest: { origen, destino, fechaSalida, plazasDisponibles, precioPorPlaza }
   const response = await api.post('/user/viajes', viajeRequest);

@@ -11,8 +11,8 @@ import StarRating from '../components/ui/StarRating';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import { USE_MOCK, mockDelay, mockViajes } from '../services/mock-data';
-import { getViajeById } from '../services/viajes.service';
-import { createReserva, getReservasPorViaje } from '../services/reservas.service';
+import { getViajeById, getReservasViaje } from '../services/viajes.service';
+import { createReserva } from '../services/reservas.service';
 
 // Fix Leaflet default marker icon issue
 delete L.Icon.Default.prototype._getIconUrl;
@@ -60,7 +60,7 @@ export default function DetalleViaje() {
       }
       setViaje(viajeData);
       
-      const reservasData = await getReservasPorViaje(id);
+      const reservasData = await getReservasViaje(id);
       setReservas(reservasData);
     } catch {
       // handle error

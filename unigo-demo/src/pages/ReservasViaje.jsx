@@ -46,7 +46,7 @@ export default function ReservasViaje() {
   const handleEstado = async (idReserva, estado) => {
     setActionLoading(idReserva);
     try {
-      await updateEstadoReserva(idReserva, estado);
+      await updateEstadoReserva(id, idReserva, estado);
       cargarDatos();
     } catch {
       alert('Error al actualizar la reserva');

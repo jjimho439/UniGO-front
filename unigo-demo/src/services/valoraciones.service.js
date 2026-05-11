@@ -35,15 +35,21 @@ const mockService = {
 // todo: Crear endpoints Backend y encajar estas en conductor y pasajero respectivamente
 export const getValoracionesRecibidas = async () => {
   if (USE_MOCK) return mockService.getValoracionesRecibidas();
-  const response = await api.get('/user/valoraciones/recibidas');
+  const response = await api.get('/user/viaje/valoraciones');
   return response.data;
 };
 
 export const getValoracionesDadas = async () => {
   if (USE_MOCK) return mockService.getValoracionesDadas();
-  const response = await api.get('/user/valoraciones/dadas');
+  const response = await api.get('/user/reservas/valoraciones');
   return response.data;
 };
+
+export const crearValoracion = async (idReserva, puntuacion, comentario) => {
+  if (USE_MOCK) return mockService.crearValoracion(idReserva, puntuacion, comentario);
+  const response = await api.post(`/user/reservas/${idReserva}/valorar`, { puntuacion, comentario });
+  return response.data;
+}
 
 // valorarReserva en reserva.service
 /*
