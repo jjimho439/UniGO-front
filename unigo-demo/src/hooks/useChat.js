@@ -83,8 +83,13 @@ export const useChat = (idViaje, tokenJWT) => {
     };
 
     cliente.onStompError = (frame) => {
-      console.error('[useChat] STOMP error:', frame.headers?.message, frame.body);
-      setError('Error de conexion con el chat.');
+      // El cuerpo del frame ERROR de STOMP contiene la causa real (stacktrace
+      // o mensaje de la excepcion lanzada por los interceptores del servidor).
+      console.error('[useChat] STOMP error.');
+      console.error('  headers:', frame.headers);
+      console.error('  body:', frame.body);
+      const detalle = frame.headers?.message || frame.body || 'Error de conexion con el chat.';
+      setError(`Error STOMP: ${detalle}`);
     };
 
     cliente.onWebSocketClose = () => {
