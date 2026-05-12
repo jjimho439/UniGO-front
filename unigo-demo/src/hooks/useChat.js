@@ -3,9 +3,9 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { getHistorialMensajes } from '../services/chat.service';
 
-// Base del backend, sin el sufijo /api (el endpoint STOMP esta en /ws a la
-// raiz del servlet context, no bajo /api).
-const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || 'http://localhost:8080';
+// URL completa del endpoint SockJS expuesto por Spring (registry.addEndpoint("/ws"))
+// dentro del context-path "/api" definido en application.yml.
+const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/api/ws';
 
 /**
  * Hook de chat por viaje sobre WebSocket+STOMP con autorizacion JWT.
@@ -55,7 +55,7 @@ export const useChat = (idViaje, tokenJWT) => {
 
     // 2. Cliente STOMP sobre SockJS con JWT en cabeceras de CONNECT.
     const cliente = new Client({
-      webSocketFactory: () => new SockJS(`${WS_BASE_URL}/ws`),
+      webSocketFactory: () => new SockJS(WS_URL),
       connectHeaders: { Authorization: `Bearer ${tokenJWT}` },
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
