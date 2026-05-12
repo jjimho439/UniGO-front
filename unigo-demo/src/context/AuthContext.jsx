@@ -48,7 +48,7 @@ export const AuthProvider = ({ children }) => {
   if (loading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center">Cargando...</div>;
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, role, loginContext, logoutContext }}>
+    <AuthContext.Provider value={{ isAuthenticated, role, loading, loginContext, logoutContext }}>
       {children}
     </AuthContext.Provider>
   );

@@ -56,11 +56,11 @@ export const cambiaEstadoViaje = async (id, estado) => {
 };
 
 export const cancelarReservaConductor = async (idViaje, idReserva) => {
-  const response = await api.put(`/user/reservas/${idViaje}/reserva/${idReserva}/cancelar`);
+  const response = await api.put(`/user/viajes/${idViaje}/reserva/${idReserva}/cancelar`);
   return response.data;
 };
 
 export const confirmarReservaConductor = async (idViaje, idReserva) => {
-  const response = await api.put(`/user/reservas/${idViaje}/reserva/${idReserva}/confirmar`);
+  const response = await api.put(`/user/viajes/${idViaje}/reserva/${idReserva}/confirmar`);
   return response.data;
 };

@@ -75,13 +75,14 @@ export const createReserva = async (idViaje) => {
 // Conductor
 export const updateEstadoReserva = async (idViaje, idReserva, estado) => {
   if (USE_MOCK) return mockService.updateEstadoReserva(idReserva, estado);
-  if(estado.trim().toUpperCase() === 'CANCELADA') {
-    const response = await api.put(`/user/viaje/${idViaje}/reserva/${idReserva}/cancelar`);
+  const estadoNorm = estado.trim().toUpperCase();
+  if (estadoNorm === 'CANCELADA') {
+    const response = await api.put(`/user/viajes/${idViaje}/reserva/${idReserva}/cancelar`);
     return response.data;
-  }else if(estado.trim().toUpperCase() === 'CONFIRMADA') {
+  } else if (estadoNorm === 'CONFIRMADA') {
     const response = await api.put(`/user/viajes/${idViaje}/reserva/${idReserva}/confirmar`);
     return response.data;
-  }else {
+  } else {
     throw new Error('Estado no válido');
   }
 };
