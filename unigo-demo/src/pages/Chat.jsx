@@ -14,6 +14,7 @@ import EmptyState from '../components/ui/EmptyState';
 import { getMisChats } from '../services/chat.service';
 import { useChat } from '../hooks/useChat';
 import { getUserId } from '../utils/jwt';
+import { useNotifications } from '../context/NotificationsContext';
 
 const formatTime = (iso) => {
   if (!iso) return '';
@@ -46,6 +47,7 @@ export default function Chat() {
   // pasara por el ProtectedRoute, asi que aqui no hace falta reactivos.
   const token = useMemo(() => localStorage.getItem('accessToken'), []);
   const myUserId = useMemo(() => (token ? getUserId(token) : null), [token]);
+  const { markChatSeen } = useNotifications();
 
   const [chats, setChats] = useState([]);
   const [chatsLoading, setChatsLoading] = useState(true);
@@ -81,13 +83,15 @@ export default function Chat() {
     };
   }, [idViajeParam]);
 
-  // Sincroniza el chat activo cuando cambia la URL
+  // Sincroniza el chat activo cuando cambia la URL (acceso directo o navegación)
   useEffect(() => {
     if (idViajeParam) {
-      setActiveIdViaje(Number(idViajeParam));
+      const id = Number(idViajeParam);
+      setActiveIdViaje(id);
       setShowSidebar(false);
+      markChatSeen(id);
     }
-  }, [idViajeParam]);
+  }, [idViajeParam, markChatSeen]);
 
   // Hook que abre WS, carga historial y reenvia
   const { mensajes, conectado, cargando, error: chatError, enviarMensaje } = useChat(activeIdViaje, token);
@@ -102,6 +106,7 @@ export default function Chat() {
   const handleSelectChat = (idViaje) => {
     setActiveIdViaje(idViaje);
     setShowSidebar(false);
+    markChatSeen(idViaje);
     navigate(`/chat/${idViaje}`, { replace: true });
   };
 

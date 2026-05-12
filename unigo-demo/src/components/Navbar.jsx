@@ -1,10 +1,21 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationsContext';
 import { LogOut, Navigation, Menu, X, MessageCircle, Star } from 'lucide-react';
 import { useState } from 'react';
 
+function BadgeDot({ count }) {
+  if (!count || count === 0) return null;
+  return (
+    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none pointer-events-none">
+      {count > 9 ? '9+' : count}
+    </span>
+  );
+}
+
 export default function Navbar() {
   const { isAuthenticated, role, logoutContext } = useAuth();
+  const { chatBadge, reservasBadge, viajesBadge } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -21,8 +32,8 @@ export default function Navbar() {
         ]
       : [
           { name: 'Buscar Viajes', path: '/dashboard' },
-          { name: 'Mis Reservas', path: '/mis-reservas' },
-          { name: 'Mis Viajes', path: '/mis-viajes' },
+          { name: 'Mis Reservas', path: '/mis-reservas', badge: reservasBadge },
+          { name: 'Mis Viajes', path: '/mis-viajes', badge: viajesBadge },
           { name: 'Vehículos', path: '/vehiculos' },
           { name: 'Perfil', path: '/perfil' },
         ]
@@ -33,7 +44,7 @@ export default function Navbar() {
 
   const iconLinks = isAuthenticated && role !== 'ADMIN'
     ? [
-        { icon: MessageCircle, path: '/chat', label: 'Chat' },
+        { icon: MessageCircle, path: '/chat', label: 'Chat', badge: chatBadge },
         { icon: Star, path: '/valoraciones', label: 'Valoraciones' },
       ]
     : [];
@@ -42,7 +53,7 @@ export default function Navbar() {
     <nav className="bg-white/80 backdrop-blur-xl shadow-sm border-b border-slate-200/60 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
-          
+
           <Link to={isAuthenticated ? '/dashboard' : '/'} className="flex items-center gap-2">
             <div className="bg-blue-600 text-white p-1.5 rounded-lg">
               <Navigation size={22} strokeWidth={2.5} />
@@ -58,13 +69,14 @@ export default function Navbar() {
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`text-sm font-semibold px-3 py-2 rounded-lg transition-colors ${
-                    isActive 
-                      ? 'text-blue-600 bg-blue-50' 
+                  className={`relative text-sm font-semibold px-3 py-2 rounded-lg transition-colors ${
+                    isActive
+                      ? 'text-blue-600 bg-blue-50'
                       : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
                   }`}
                 >
                   {link.name}
+                  <BadgeDot count={link.badge} />
                 </Link>
               );
             })}
@@ -79,19 +91,20 @@ export default function Navbar() {
                       key={link.path}
                       to={link.path}
                       title={link.label}
-                      className={`p-2 rounded-lg transition-colors ${
-                        isActive 
-                          ? 'text-blue-600 bg-blue-50' 
+                      className={`relative p-2 rounded-lg transition-colors ${
+                        isActive
+                          ? 'text-blue-600 bg-blue-50'
                           : 'text-slate-500 hover:text-blue-600 hover:bg-slate-50'
                       }`}
                     >
                       <link.icon size={18} />
+                      <BadgeDot count={link.badge} />
                     </Link>
                   );
                 })}
               </div>
             )}
-            
+
             {isAuthenticated && (
               <button
                 onClick={handleLogout}
@@ -104,7 +117,13 @@ export default function Navbar() {
           </div>
 
           {/* Mobile menu button */}
-          <div className="flex md:hidden items-center">
+          <div className="flex md:hidden items-center gap-3">
+            {/* Badges resumen en móvil (chat + reservas + viajes) */}
+            {isAuthenticated && role !== 'ADMIN' && (chatBadge + reservasBadge + viajesBadge) > 0 && (
+              <span className="w-5 h-5 bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center">
+                {Math.min(chatBadge + reservasBadge + viajesBadge, 9)}
+              </span>
+            )}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="text-slate-500 hover:text-slate-900 focus:outline-none p-2"
@@ -126,13 +145,18 @@ export default function Navbar() {
                   key={link.path}
                   to={link.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-3 py-2.5 rounded-lg text-base font-medium transition-colors ${
+                  className={`relative flex items-center justify-between px-3 py-2.5 rounded-lg text-base font-medium transition-colors ${
                     isActive
                       ? 'text-blue-600 bg-blue-50'
                       : 'text-slate-700 hover:text-blue-600 hover:bg-slate-50'
                   }`}
                 >
-                  {link.name}
+                  <span>{link.name}</span>
+                  {link.badge > 0 && (
+                    <span className="min-w-[20px] h-5 px-1 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                      {link.badge > 9 ? '9+' : link.badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -142,10 +166,17 @@ export default function Navbar() {
                 key={link.path}
                 to={link.path}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:text-blue-600 hover:bg-slate-50"
+                className="flex items-center justify-between px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:text-blue-600 hover:bg-slate-50"
               >
-                <link.icon size={18} />
-                {link.label}
+                <span className="flex items-center gap-2">
+                  <link.icon size={18} />
+                  {link.label}
+                </span>
+                {link.badge > 0 && (
+                  <span className="min-w-[20px] h-5 px-1 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                    {link.badge > 9 ? '9+' : link.badge}
+                  </span>
+                )}
               </Link>
             ))}
             {isAuthenticated && (

@@ -40,8 +40,8 @@ export const createViaje = async (viajeRequest) => {
   return response.data;
 };
 
-export const updateViaje = async (id, viajRequest) => {
-  const response = await api.put(`/user/viajes/${id}`, viajRequest);
+export const updateViaje = async (id, viajeRequest) => {
+  const response = await api.put(`/user/viajes/${id}`, viajeRequest);
   return response.data;
 };
 

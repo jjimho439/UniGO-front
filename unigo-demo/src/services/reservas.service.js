@@ -98,13 +98,14 @@ const valorarReserva = async (idReserva, idViaje, valNum, valText) => {
   return response.data;
 };
 
-// Se ven en viaje pero se puede hacer
-/*
 export const getReservasConductor = async () => {
   if (USE_MOCK) return mockService.getReservasConductor();
   const response = await api.get('/user/conductor/reservas');
   return response.data;
 };
+
+// Se ven en viaje pero se puede hacer
+/*
 
 export const updateEstadoReserva = async (idReserva, estado) => {
   if (USE_MOCK) return mockService.updateEstadoReserva(idReserva, estado);

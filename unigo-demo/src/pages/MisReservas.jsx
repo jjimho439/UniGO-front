@@ -11,8 +11,10 @@ import Modal from '../components/ui/Modal';
 import StarRating from '../components/ui/StarRating';
 import { getReservasPasajero, cancelarReserva } from '../services/reservas.service';
 import { crearValoracion } from '../services/valoraciones.service';
+import { useNotifications } from '../context/NotificationsContext';
 
 export default function MisReservas() {
+  const { markReservasSeen } = useNotifications();
   const [reservas, setReservas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('pendientes');
@@ -25,6 +27,7 @@ export default function MisReservas() {
 
   useEffect(() => {
     cargarReservas();
+    markReservasSeen();
   }, []);
 
   const cargarReservas = async () => {

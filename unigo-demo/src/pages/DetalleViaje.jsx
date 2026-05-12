@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Calendar, Clock, Users, ArrowLeft, MessageCircle, Loader2, Navigation, Info } from 'lucide-react';
+import { Calendar, Clock, Users, ArrowLeft, MessageCircle, Loader2, Navigation, Info, Car } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -292,6 +292,30 @@ export default function DetalleViaje() {
               </Button>
             )}
           </Card>
+
+          {viaje.vehiculo && (soyConductor || (miReservaActiva && miReservaActiva.estadoReserva === 'CONFIRMADA')) && (
+            <Card className="p-6">
+              <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <Car size={15} /> Vehículo
+              </h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-slate-500">Modelo</span>
+                  <span className="font-semibold text-slate-800">{viaje.vehiculo.marca} {viaje.vehiculo.modelo}</span>
+                </div>
+                {viaje.vehiculo.color && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-500">Color</span>
+                    <span className="font-semibold text-slate-800 capitalize">{viaje.vehiculo.color}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-slate-500">Matrícula</span>
+                  <span className="font-mono font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg tracking-wider">{viaje.vehiculo.matricula}</span>
+                </div>
+              </div>
+            </Card>
+          )}
 
           {viaje.conductor && !soyConductor && (
             <Link

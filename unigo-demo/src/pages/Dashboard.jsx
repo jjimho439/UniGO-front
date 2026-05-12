@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { MapPin, Calendar, Clock, AlertCircle, CarFront, Users, SlidersHorizontal, X } from 'lucide-react';
 import { USE_MOCK, mockDelay, mockViajes } from '../services/mock-data';
+
+const fmtRep = (rep) => (typeof rep === 'number' && rep >= 0 ? rep.toFixed(1) : null);
 import { getViajesDisponibles } from '../services/viajes.service';
 import Badge from '../components/ui/Badge';
 import Avatar from '../components/ui/Avatar';
@@ -224,8 +226,10 @@ export default function Dashboard() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-slate-700 truncate">{viaje.conductor.nombre}</p>
                     </div>
-                    <StarRating value={Math.round(viaje.conductor.reputacion || 5)} readonly size={14} />
-                    <span className="text-xs font-bold text-slate-500">{viaje.conductor.reputacion?.toFixed(1)}</span>
+                    <StarRating value={Math.round(Math.max(0, viaje.conductor?.reputacion ?? 0))} readonly size={14} />
+                    {fmtRep(viaje.conductor?.reputacion) && (
+                      <span className="text-xs font-bold text-slate-500">{fmtRep(viaje.conductor.reputacion)}</span>
+                    )}
                   </div>
                 )}
                 

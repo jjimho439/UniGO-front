@@ -122,6 +122,11 @@ export const getByReputacionMinima = async (reputacionMinima) => {
 };
 
 //Usuarios
+export const getAllUsuarios = async () => {
+  const response = await api.get('/admin/usuarios');
+  return response.data;
+};
+
 /*
   registerRequest {
     private String nombre;
