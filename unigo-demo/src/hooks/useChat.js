@@ -1,70 +1,126 @@
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
+import { getHistorialMensajes } from '../services/chat.service';
 
+// Base del backend, sin el sufijo /api (el endpoint STOMP esta en /ws a la
+// raiz del servlet context, no bajo /api).
+const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || 'http://localhost:8080';
+
+/**
+ * Hook de chat por viaje sobre WebSocket+STOMP con autorizacion JWT.
+ *
+ * Carga el historial REST al montar, abre el socket, se suscribe al topic
+ * /topic/viaje/{idViaje} y expone una funcion enviarMensaje() que publica
+ * en /app/chat/viaje/{idViaje}.
+ *
+ * @param {number|string|null} idViaje  Id del viaje (chat). Si null, no hace nada.
+ * @param {string|null} tokenJWT        Access token vigente (sin "Bearer ").
+ */
 export const useChat = (idViaje, tokenJWT) => {
-    const [mensajes, setMensajes] = useState([]);
-    const [conectado, setConectado] = useState(false);
-    const stompClientRef = useRef(null);
-    const API_URL = "http://localhost:8080";
+  const [mensajes, setMensajes] = useState([]);
+  const [conectado, setConectado] = useState(false);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState(null);
+  const stompClientRef = useRef(null);
 
-    useEffect(() => {
-        if (!idViaje || !tokenJWT) return;
+  useEffect(() => {
+    if (!idViaje || !tokenJWT) {
+      setMensajes([]);
+      setConectado(false);
+      return undefined;
+    }
 
-        const cliente = new Client({
-            // 1. EL ENDPOINT SE AJUSTA A "/ws" SEGÚN TU WebSocketConfig
-            // Asegúrate de cambiar 'http://localhost:8080' por la URL base de tu API real o una variable de entorno
-            webSocketFactory: () => new SockJS(API_URL+'/ws'),
-            
-            // 2. EL JWT SE ENVÍA AQUÍ PARA QUE LO ATRAPE TU JwtChannelInterceptor
-            connectHeaders: {
-                Authorization: `Bearer ${tokenJWT}`
-            },
-            
-            reconnectDelay: 5000,
-            heartbeatIncoming: 4000,
-            heartbeatOutgoing: 4000,
-        });
+    let cancelled = false;
+    setCargando(true);
+    setError(null);
 
-        cliente.onConnect = () => {
-            setConectado(true);
-            
-            // 3. SUSCRIPCIÓN (Coincide con registry.enableSimpleBroker("/topic", "/queue"))
-            cliente.subscribe(`/topic/viaje/${idViaje}`, (mensajeRecibido) => {
-                const nuevoMensaje = JSON.parse(mensajeRecibido.body);
-                setMensajes((prevMensajes) => [...prevMensajes, nuevoMensaje]);
-            });
-        };
+    // 1. Cargar historial REST antes de abrir el socket, para evitar el
+    //    flicker de mensajes nuevos sobre lista vacia.
+    getHistorialMensajes(idViaje)
+      .then((historial) => {
+        if (cancelled) return;
+        setMensajes(Array.isArray(historial) ? historial : []);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err?.response?.status === 403
+          ? 'No tienes acceso a este chat.'
+          : 'No se pudo cargar el historial del chat.');
+        setMensajes([]);
+      })
+      .finally(() => {
+        if (!cancelled) setCargando(false);
+      });
 
-        cliente.onStompError = (frame) => {
-            console.error('Error de Broker: ', frame.headers['message']);
-            console.error('Detalles: ', frame.body);
-        };
+    // 2. Cliente STOMP sobre SockJS con JWT en cabeceras de CONNECT.
+    const cliente = new Client({
+      webSocketFactory: () => new SockJS(`${WS_BASE_URL}/ws`),
+      connectHeaders: { Authorization: `Bearer ${tokenJWT}` },
+      reconnectDelay: 5000,
+      heartbeatIncoming: 4000,
+      heartbeatOutgoing: 4000,
+    });
 
-        cliente.activate();
-        stompClientRef.current = cliente;
-
-        return () => {
-            if (cliente.connected) {
-                cliente.deactivate();
+    cliente.onConnect = () => {
+      if (cancelled) return;
+      setConectado(true);
+      cliente.subscribe(`/topic/viaje/${idViaje}`, (frame) => {
+        try {
+          const nuevoMensaje = JSON.parse(frame.body);
+          setMensajes((prev) => {
+            // Evita duplicar el mensaje si el backend lo persiste tan rapido
+            // que ya estuviera en historial (caso de reconexion).
+            if (nuevoMensaje?.id && prev.some((m) => m.id === nuevoMensaje.id)) {
+              return prev;
             }
-        };
-    }, [idViaje, tokenJWT]); 
-
-    const enviarMensaje = (contenido) => {
-        if (stompClientRef.current && stompClientRef.current.connected) {
-            const mensajeRequest = { contenido: contenido };
-
-            // 4. ENVÍO (Coincide con registry.setApplicationDestinationPrefixes("/app"))
-            // Esto llegará a tu controlador @MessageMapping("/chat/viaje/{idViaje}")
-            stompClientRef.current.publish({
-                destination: `/app/chat/viaje/${idViaje}`,
-                body: JSON.stringify(mensajeRequest)
-            });
-        } else {
-            console.warn("No se puede enviar el mensaje, el chat no está conectado.");
+            return [...prev, nuevoMensaje];
+          });
+        } catch (e) {
+          console.error('[useChat] mensaje malformado', e);
         }
+      });
     };
 
-    return { mensajes, conectado, enviarMensaje };
+    cliente.onStompError = (frame) => {
+      console.error('[useChat] STOMP error:', frame.headers?.message, frame.body);
+      setError('Error de conexion con el chat.');
+    };
+
+    cliente.onWebSocketClose = () => {
+      setConectado(false);
+    };
+
+    cliente.activate();
+    stompClientRef.current = cliente;
+
+    return () => {
+      cancelled = true;
+      setConectado(false);
+      const c = stompClientRef.current;
+      if (c) {
+        c.deactivate().catch(() => {});
+      }
+      stompClientRef.current = null;
+    };
+  }, [idViaje, tokenJWT]);
+
+  const enviarMensaje = useCallback((texto) => {
+    const limpio = (texto || '').trim();
+    if (!limpio) return false;
+    const c = stompClientRef.current;
+    if (!c || !c.connected) {
+      console.warn('[useChat] socket no conectado, mensaje descartado');
+      return false;
+    }
+    // El backend (MensajeRequest) lee el campo "texto"; idRemitente e idViaje
+    // los sobrescribe el servidor con la verdad del JWT y la URL del topic.
+    c.publish({
+      destination: `/app/chat/viaje/${idViaje}`,
+      body: JSON.stringify({ texto: limpio }),
+    });
+    return true;
+  }, [idViaje]);
+
+  return { mensajes, conectado, cargando, error, enviarMensaje };
 };

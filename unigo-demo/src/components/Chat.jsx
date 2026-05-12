@@ -1,1 +1,0 @@
-//todo: vista chat
