@@ -64,9 +64,9 @@ export default function ReservasViaje() {
     return <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin w-8 h-8 text-blue-600" /></div>;
   }
 
-  const pendientes = reservas.filter(r => r.estado === 'PENDIENTE');
-  const confirmadas = reservas.filter(r => r.estado === 'CONFIRMADA');
-  const otras = reservas.filter(r => !['PENDIENTE', 'CONFIRMADA'].includes(r.estado));
+  const pendientes = reservas.filter(r => r.estadoReserva === 'PENDIENTE');
+  const confirmadas = reservas.filter(r => r.estadoReserva === 'CONFIRMADA');
+  const otras = reservas.filter(r => !['PENDIENTE', 'CONFIRMADA'].includes(r.estadoReserva));
 
   return (
     <div className="pb-12">
@@ -181,7 +181,7 @@ export default function ReservasViaje() {
                         <p className="text-sm text-slate-500">@{r.pasajero.username}</p>
                       </div>
                     </div>
-                    <Badge status={r.estado} />
+                    <Badge status={r.estadoReserva} />
                   </Card>
                 ))}
               </div>
