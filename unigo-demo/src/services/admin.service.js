@@ -144,3 +144,13 @@ export const cambiarRolUsuario = async (id, rol) => {
   const response = await api.put(`/admin/usuarios/${id}/rol?rol=${rol}`);
   return response.data;
 };
+
+export const banearUsuario = async (id) => {
+  const response = await api.put(`/admin/usuarios/${id}/ban`);
+  return response.data;
+};
+
+export const desbanearUsuario = async (id) => {
+  const response = await api.put(`/admin/usuarios/${id}/unban`);
+  return response.data;
+};

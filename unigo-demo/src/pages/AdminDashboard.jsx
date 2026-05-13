@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   Users, Car, MapPin, Star, Trash2, RefreshCw,
-  Search, UserCheck, Shield, TrendingUp,
+  Search, UserCheck, Shield, TrendingUp, Ban, ShieldCheck,
 } from 'lucide-react';
 import {
-  getAllUsuarios, cambiarRolUsuario,
+  getAllUsuarios, cambiarRolUsuario, banearUsuario, desbanearUsuario,
   getAllViajes, deleteViajeAdmin, updateViajeEstadoAdmin,
   getAllConductores, deleteConductorByIdUsuario,
   getAllPasajeros,
@@ -163,6 +163,23 @@ export default function AdminDashboard() {
     }));
   });
 
+  const handleToggleBan = (usuario) => withLoading(async () => {
+    if (usuario.baneado) {
+      await desbanearUsuario(usuario.id);
+      setAll(prev => ({
+        ...prev,
+        usuarios: prev.usuarios.map(u => u.id === usuario.id ? { ...u, baneado: false } : u),
+      }));
+    } else {
+      if (!window.confirm(`¿Banear a ${usuario.username}? No podrá iniciar sesión.`)) return;
+      await banearUsuario(usuario.id);
+      setAll(prev => ({
+        ...prev,
+        usuarios: prev.usuarios.map(u => u.id === usuario.id ? { ...u, baneado: true } : u),
+      }));
+    }
+  });
+
   const handleEstadoViaje = (id, estado) => withLoading(async () => {
     await updateViajeEstadoAdmin(id, estado);
     setAll(prev => ({
@@ -196,7 +213,7 @@ export default function AdminDashboard() {
       label: 'Usuarios registrados',
       value: all.usuarios.length,
       colorBg: 'bg-blue-500',
-      sub: `${all.usuarios.filter(u => u.rol === 'ADMIN').length} admins · ${all.usuarios.filter(u => u.rol !== 'ADMIN').length} usuarios`,
+      sub: `${all.usuarios.filter(u => u.rol === 'ADMIN').length} admins · ${all.usuarios.filter(u => u.baneado).length} baneados`,
     },
     {
       icon: MapPin,
@@ -228,33 +245,53 @@ export default function AdminDashboard() {
     if (activeTab === 'usuarios') return (
       <table className="w-full text-left">
         <thead className="bg-slate-50 border-b border-slate-100">
-          <tr><Th>#</Th><Th>Usuario</Th><Th>Email</Th><Th>Rol actual</Th><Th right>Cambiar rol</Th></tr>
+          <tr><Th>#</Th><Th>Usuario</Th><Th>Email</Th><Th>Estado</Th><Th>Rol actual</Th><Th right>Acciones</Th></tr>
         </thead>
         <tbody className="divide-y divide-slate-50">
-          {rows.length === 0 ? <EmptyRows colSpan={5} search={search} /> : rows.map(u => (
-            <tr key={u.id} className="hover:bg-slate-50/60 transition-colors">
+          {rows.length === 0 ? <EmptyRows colSpan={6} search={search} /> : rows.map(u => (
+            <tr key={u.id} className={`hover:bg-slate-50/60 transition-colors ${u.baneado ? 'bg-red-50/40' : ''}`}>
               <Td muted>#{u.id}</Td>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                   <Avatar nombre={u.nombre || '?'} size="sm" />
                   <div>
-                    <p className="font-semibold text-slate-800 text-sm leading-tight">{u.nombre}</p>
+                    <p className={`font-semibold text-sm leading-tight ${u.baneado ? 'text-red-700 line-through' : 'text-slate-800'}`}>{u.nombre}</p>
                     <p className="text-xs text-slate-400">@{u.username}</p>
                   </div>
                 </div>
               </td>
               <Td muted>{u.email}</Td>
+              <td className="px-4 py-3">
+                {u.baneado
+                  ? <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-red-100 text-red-700"><Ban size={11} /> Baneado</span>
+                  : <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700"><ShieldCheck size={11} /> Activo</span>
+                }
+              </td>
               <td className="px-4 py-3"><RolBadge rol={u.rol} /></td>
               <td className="px-4 py-3 text-right">
-                <select
-                  value={u.rol || 'USER'}
-                  disabled={actionLoading}
-                  onChange={e => handleCambiarRol(u.id, e.target.value)}
-                  className="text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer disabled:opacity-50"
-                >
-                  <option value="USER">USER</option>
-                  <option value="ADMIN">ADMIN</option>
-                </select>
+                <div className="flex items-center justify-end gap-2">
+                  <select
+                    value={u.rol || 'USER'}
+                    disabled={actionLoading || u.baneado}
+                    onChange={e => handleCambiarRol(u.id, e.target.value)}
+                    className="text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer disabled:opacity-50"
+                  >
+                    <option value="USER">USER</option>
+                    <option value="ADMIN">ADMIN</option>
+                  </select>
+                  <button
+                    onClick={() => handleToggleBan(u)}
+                    disabled={actionLoading}
+                    title={u.baneado ? 'Desbanear usuario' : 'Banear usuario'}
+                    className={`p-1.5 rounded-lg transition-colors disabled:opacity-50 ${
+                      u.baneado
+                        ? 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700'
+                        : 'text-slate-400 hover:bg-red-50 hover:text-red-600'
+                    }`}
+                  >
+                    {u.baneado ? <ShieldCheck size={15} /> : <Ban size={15} />}
+                  </button>
+                </div>
               </td>
             </tr>
           ))}

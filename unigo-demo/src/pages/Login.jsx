@@ -28,7 +28,11 @@ export default function Login() {
         navigate('/dashboard'); // MainLayout y Routes redirigirán al Admin si aplica
       }
     } catch (err) {
-      setError('Credenciales inválidas o error en el servidor. Revisa los datos.');
+      if (err.response?.status === 403) {
+        setError('Tu cuenta ha sido suspendida. Contacta con el administrador.');
+      } else {
+        setError('Credenciales inválidas. Revisa tu usuario y contraseña.');
+      }
     } finally {
       setLoading(false);
     }
