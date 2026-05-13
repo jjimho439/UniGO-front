@@ -50,6 +50,7 @@ export default function Navbar() {
     : [];
 
   return (
+    <>
     <nav className="bg-white/80 backdrop-blur-xl shadow-sm border-b border-slate-200/60 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
@@ -134,66 +135,72 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Nav */}
+    </nav>
+
+      {/* Mobile Nav — overlay fijo, no empuja el contenido */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-slate-100 shadow-lg">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-            {navLinks.map((link) => {
-              const isActive = location.pathname === link.path;
-              return (
+        <>
+          {/* Backdrop */}
+          <div
+            className="md:hidden fixed inset-0 z-40 bg-black/25 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          {/* Panel */}
+          <div className="md:hidden fixed top-16 left-0 right-0 z-50 bg-white border-t border-slate-100 shadow-2xl max-h-[calc(100dvh-4rem)] overflow-y-auto">
+            <div className="px-2 pt-2 pb-4 space-y-1">
+              {navLinks.map((link) => {
+                const isActive = location.pathname === link.path;
+                return (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`relative flex items-center justify-between px-4 py-3 rounded-xl text-base font-medium transition-colors ${
+                      isActive
+                        ? 'text-blue-600 bg-blue-50'
+                        : 'text-slate-700 hover:text-blue-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>{link.name}</span>
+                    {link.badge > 0 && (
+                      <span className="min-w-[20px] h-5 px-1 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                        {link.badge > 9 ? '9+' : link.badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+              {iconLinks.map((link) => (
                 <Link
                   key={link.path}
                   to={link.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`relative flex items-center justify-between px-3 py-2.5 rounded-lg text-base font-medium transition-colors ${
-                    isActive
-                      ? 'text-blue-600 bg-blue-50'
-                      : 'text-slate-700 hover:text-blue-600 hover:bg-slate-50'
-                  }`}
+                  className="flex items-center justify-between px-4 py-3 rounded-xl text-base font-medium text-slate-700 hover:text-blue-600 hover:bg-slate-50"
                 >
-                  <span>{link.name}</span>
+                  <span className="flex items-center gap-2">
+                    <link.icon size={18} />
+                    {link.label}
+                  </span>
                   {link.badge > 0 && (
                     <span className="min-w-[20px] h-5 px-1 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
                       {link.badge > 9 ? '9+' : link.badge}
                     </span>
                   )}
                 </Link>
-              );
-            })}
-            {/* Mobile icon links */}
-            {iconLinks.map((link) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:text-blue-600 hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-2">
-                  <link.icon size={18} />
-                  {link.label}
-                </span>
-                {link.badge > 0 && (
-                  <span className="min-w-[20px] h-5 px-1 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
-                    {link.badge > 9 ? '9+' : link.badge}
-                  </span>
-                )}
-              </Link>
-            ))}
-            {isAuthenticated && (
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  handleLogout();
-                }}
-                className="w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-lg text-base font-medium text-red-600 hover:bg-red-50"
-              >
-                <LogOut size={18} />
-                Cerrar Sesión
-              </button>
-            )}
+              ))}
+              {isAuthenticated && (
+                <button
+                  onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
+                  className="w-full text-left flex items-center gap-2 px-4 py-3 rounded-xl text-base font-medium text-red-600 hover:bg-red-50"
+                >
+                  <LogOut size={18} />
+                  Cerrar Sesión
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        </>
       )}
-    </nav>
+    </>
   );
 }

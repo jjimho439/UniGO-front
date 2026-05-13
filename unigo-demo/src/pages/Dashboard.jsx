@@ -76,7 +76,7 @@ export default function Dashboard() {
       {/* Search + Filters Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-sm">
         <div className="flex gap-3 flex-wrap">
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1 min-w-[160px]">
             <input
               type="text"
               placeholder="Buscar por ciudad o destino..."

@@ -118,10 +118,17 @@ export default function Chat() {
 
   return (
     <div className="pb-6 sm:pb-12">
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-4 sm:mb-6">Mensajes</h1>
+      {/* Título: oculto en móvil cuando hay chat activo para no desperdiciar espacio */}
+      <h1 className={`text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-4 sm:mb-6 ${!showSidebar ? 'hidden md:block' : ''}`}>
+        Mensajes
+      </h1>
 
       <div
-        className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex"
+        className={`bg-white overflow-hidden flex
+          ${!showSidebar
+            ? 'fixed top-16 left-0 right-0 bottom-0 z-10 md:static md:inset-auto md:z-auto md:rounded-2xl md:border md:border-slate-200 md:shadow-sm'
+            : 'rounded-2xl border border-slate-200 shadow-sm'
+          }`}
         style={{ height: 'calc(100dvh - 220px)', minHeight: '460px' }}
       >
         {/* ── Sidebar (lista de chats) ─────────────────────── */}
@@ -238,7 +245,7 @@ export default function Chat() {
               </div>
 
               {/* Mensajes */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50/50">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3 bg-slate-50/50">
                 {cargando ? (
                   <div className="flex items-center justify-center h-full text-slate-400">
                     <Loader2 className="animate-spin w-6 h-6" />
@@ -254,7 +261,7 @@ export default function Chat() {
                     const isMe = msg.idRemitente === myUserId;
                     return (
                       <div key={msg.id ?? `${msg.idRemitente}-${msg.fechaEnvio}`} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`flex items-end gap-2 max-w-[75%] ${isMe ? 'flex-row-reverse' : ''}`}>
+                        <div className={`flex items-end gap-2 max-w-[88%] sm:max-w-[75%] ${isMe ? 'flex-row-reverse' : ''}`}>
                           <div
                             className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
                               isMe
@@ -278,7 +285,7 @@ export default function Chat() {
               {/* Input */}
               <form
                 onSubmit={handleEnviar}
-                className="p-4 border-t border-slate-100 bg-white flex items-center gap-3 shrink-0"
+                className="p-3 sm:p-4 border-t border-slate-100 bg-white flex items-center gap-2 sm:gap-3 shrink-0"
               >
                 <input
                   type="text"

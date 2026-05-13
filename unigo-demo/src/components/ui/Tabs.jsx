@@ -1,6 +1,6 @@
 export default function Tabs({ tabs, activeTab, onChange }) {
   return (
-    <div className="flex overflow-x-auto space-x-1 bg-slate-100/80 p-1 rounded-xl mb-6 border border-slate-200/60">
+    <div className="flex overflow-x-auto space-x-1 bg-slate-100/80 p-1 rounded-xl mb-6 border border-slate-200/60 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
       {tabs.map((tab) => (
         <button
           key={tab.id}
