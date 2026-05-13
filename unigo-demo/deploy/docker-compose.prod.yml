@@ -34,10 +34,15 @@ services:
       DB_NAME: ${DB_NAME:-unigo}
       DB_USERNAME: ${DB_USERNAME:-unigo_user}
       DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-      FRONTEND_URLS: http://localhost,http://localhost:80,http://${VPS_IP}
+      DDL_AUTO: update
       SHOW_SQL: "false"
       FORMAT_SQL: "false"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ISSUER: unigo
+      JWT_ACCESS_EXPIRES: 3600000
+      JWT_REFRESH_EXPIRES: 604800000
+      FRONTEND_URLS: http://localhost,http://localhost:80,http://${VPS_IP}
+      SPRING_PROFILES_ACTIVE: prod
     networks:
       - unigo_net
 
