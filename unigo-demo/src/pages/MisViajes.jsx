@@ -181,9 +181,9 @@ export default function MisViajes() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {viajes.map((viaje) => (
             <Card key={viaje.id} className="group">
-              <div className="bg-slate-50 p-4 border-b border-slate-100 flex justify-between items-start">
-                <div>
-                  <h4 className="font-bold text-slate-800">{viaje.origen} → {viaje.destino}</h4>
+              <div className="bg-slate-50 p-4 border-b border-slate-100 flex justify-between items-start gap-2">
+                <div className="min-w-0">
+                  <h4 className="font-bold text-slate-800 truncate">{viaje.origen} → {viaje.destino}</h4>
                   <p className="text-sm text-slate-500 font-medium mt-1">
                     {formatDate(viaje.fechaSalida)}{viaje.horaSalida ? ` · ${viaje.horaSalida}` : ''}
                   </p>

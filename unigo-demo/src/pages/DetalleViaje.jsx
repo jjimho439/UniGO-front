@@ -89,6 +89,11 @@ export default function DetalleViaje() {
     return new Date(dateString).toLocaleDateString('es-ES', options);
   };
 
+  const formatDateShort = (dateString) => {
+    const options = { weekday: 'short', month: 'short', day: 'numeric' };
+    return new Date(dateString).toLocaleDateString('es-ES', options);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -177,31 +182,31 @@ export default function DetalleViaje() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100">
-              <div className="flex items-center gap-2 text-slate-600">
-                <Calendar size={18} className="text-blue-500" />
-                <div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-6 border-t border-slate-100">
+              <div className="flex items-center gap-2 text-slate-600 min-w-0">
+                <Calendar size={16} className="text-blue-500 shrink-0" />
+                <div className="min-w-0">
                   <p className="text-xs text-slate-400">Fecha</p>
-                  <p className="text-sm font-semibold">{formatDate(viaje.fechaSalida)}</p>
+                  <p className="text-xs sm:text-sm font-semibold truncate">{formatDateShort(viaje.fechaSalida)}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-slate-600">
-                <Clock size={18} className="text-blue-500" />
-                <div>
+              <div className="flex items-center gap-2 text-slate-600 min-w-0">
+                <Clock size={16} className="text-blue-500 shrink-0" />
+                <div className="min-w-0">
                   <p className="text-xs text-slate-400">Hora</p>
-                  <p className="text-sm font-semibold">{viaje.horaSalida || '—'}</p>
+                  <p className="text-xs sm:text-sm font-semibold">{viaje.horaSalida || '—'}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-slate-600">
-                <Users size={18} className="text-blue-500" />
-                <div>
+              <div className="flex items-center gap-2 text-slate-600 min-w-0">
+                <Users size={16} className="text-blue-500 shrink-0" />
+                <div className="min-w-0">
                   <p className="text-xs text-slate-400">Plazas</p>
-                  <p className="text-sm font-semibold">{viaje.plazasDisponibles} disponibles</p>
+                  <p className="text-xs sm:text-sm font-semibold">{viaje.plazasDisponibles} disponibles</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-slate-600">
-                <Navigation size={18} className="text-blue-500" />
-                <div>
+              <div className="flex items-center gap-2 text-slate-600 min-w-0">
+                <Navigation size={16} className="text-blue-500 shrink-0" />
+                <div className="min-w-0">
                   <p className="text-xs text-slate-400">Estado</p>
                   <Badge status={viaje.estadoViaje} />
                 </div>

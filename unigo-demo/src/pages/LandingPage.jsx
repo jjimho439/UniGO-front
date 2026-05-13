@@ -48,7 +48,7 @@ export default function LandingPage() {
             Tu compañero de ruta
           </div>
           
-          <h1 className="text-5xl sm:text-7xl font-extrabold text-slate-900 tracking-tight leading-tight">
+          <h1 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold text-slate-900 tracking-tight leading-tight">
             La forma más <br className="hidden sm:block" />
             <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-emerald-500 bg-clip-text text-transparent">
               práctica de llegar

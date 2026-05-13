@@ -78,7 +78,7 @@ export default function ReservasViaje() {
       {viaje && (
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Reservas del viaje</h1>
-          <div className="flex items-center gap-3 mt-3 text-slate-600">
+          <div className="flex items-center gap-3 mt-3 text-slate-600 flex-wrap">
             <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg">
               <MapPin size={16} className="text-blue-500" />
               <span className="text-sm font-medium">{viaje.origen} → {viaje.destino}</span>

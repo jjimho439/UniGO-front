@@ -150,7 +150,7 @@ export default function Perfil() {
             <div className="w-20 h-20 rounded-2xl bg-white shadow-lg border-4 border-white flex items-center justify-center text-blue-600 text-3xl font-extrabold">
               {perfil.nombre.charAt(0).toUpperCase()}
             </div>
-            <div className="flex gap-2 mb-1">
+            <div className="flex flex-wrap gap-2 mb-1">
               {perfil.esConductor && (
                 <span className="flex items-center gap-1 text-xs font-bold bg-blue-100 text-blue-700 px-3 py-1 rounded-full">
                   <Car size={12} /> Conductor

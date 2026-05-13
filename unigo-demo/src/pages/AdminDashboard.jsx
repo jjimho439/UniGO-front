@@ -45,14 +45,14 @@ const ReservaBadge = ({ estado }) => {
 };
 
 const KpiCard = ({ icon: Icon, label, value, colorBg, sub }) => (
-  <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4 shadow-sm">
-    <div className={`p-3 rounded-xl ${colorBg} shrink-0`}>
-      <Icon size={20} className="text-white" />
+  <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex items-center gap-3 shadow-sm">
+    <div className={`p-2.5 rounded-xl ${colorBg} shrink-0`}>
+      <Icon size={18} className="text-white" />
     </div>
     <div className="min-w-0">
-      <p className="text-2xl font-extrabold text-slate-900 leading-none">{value}</p>
-      <p className="text-sm text-slate-500 font-medium mt-0.5 truncate">{label}</p>
-      {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+      <p className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-none">{value}</p>
+      <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5 truncate">{label}</p>
+      {sub && <p className="text-xs text-slate-400 mt-0.5 truncate">{sub}</p>}
     </div>
   </div>
 );
@@ -480,7 +480,7 @@ export default function AdminDashboard() {
 
         {/* Buscador */}
         <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50">
-          <div className="relative max-w-sm">
+          <div className="relative w-full max-w-sm">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"

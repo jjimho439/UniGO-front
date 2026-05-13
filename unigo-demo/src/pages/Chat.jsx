@@ -117,12 +117,12 @@ export default function Chat() {
   };
 
   return (
-    <div className="pb-12">
-      <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-6">Mensajes</h1>
+    <div className="pb-6 sm:pb-12">
+      <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-4 sm:mb-6">Mensajes</h1>
 
       <div
         className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex"
-        style={{ height: 'calc(100vh - 220px)', minHeight: '500px' }}
+        style={{ height: 'calc(100dvh - 220px)', minHeight: '460px' }}
       >
         {/* ── Sidebar (lista de chats) ─────────────────────── */}
         <div
