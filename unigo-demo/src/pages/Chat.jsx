@@ -124,16 +124,16 @@ export default function Chat() {
       </h1>
 
       <div
-        className={`bg-white overflow-hidden flex
+        className={`bg-white flex
           ${!showSidebar
-            ? 'fixed top-16 left-0 right-0 bottom-0 z-10 md:static md:inset-auto md:z-auto md:rounded-2xl md:border md:border-slate-200 md:shadow-sm'
-            : 'rounded-2xl border border-slate-200 shadow-sm'
+            ? 'fixed top-16 left-0 right-0 bottom-0 z-10 md:static md:inset-auto md:z-auto md:rounded-2xl md:border md:border-slate-200 md:shadow-sm md:overflow-hidden'
+            : 'rounded-2xl border border-slate-200 shadow-sm overflow-hidden'
           }`}
-        style={{ height: 'calc(100dvh - 220px)', minHeight: '460px' }}
+        style={showSidebar ? { height: 'calc(100dvh - 220px)', minHeight: '460px' } : { minHeight: '460px' }}
       >
         {/* ── Sidebar (lista de chats) ─────────────────────── */}
         <div
-          className={`w-full md:w-80 lg:w-96 border-r border-slate-200 flex-col shrink-0 ${
+          className={`w-full md:w-80 lg:w-96 border-r border-slate-200 flex-col min-h-0 shrink-0 ${
             showSidebar ? 'flex' : 'hidden md:flex'
           }`}
         >
@@ -201,7 +201,7 @@ export default function Chat() {
         </div>
 
         {/* ── Panel de mensajes ────────────────────────────── */}
-        <div className={`flex-1 flex-col ${!showSidebar ? 'flex' : 'hidden md:flex'}`}>
+        <div className={`flex-1 flex-col min-h-0 ${!showSidebar ? 'flex' : 'hidden md:flex'}`}>
           {activeIdViaje && activeChat ? (
             <>
               {/* Header */}
@@ -285,7 +285,8 @@ export default function Chat() {
               {/* Input */}
               <form
                 onSubmit={handleEnviar}
-                className="p-3 sm:p-4 border-t border-slate-100 bg-white flex items-center gap-2 sm:gap-3 shrink-0"
+                className="px-3 sm:px-4 pt-3 sm:pt-4 border-t border-slate-100 bg-white flex items-center gap-2 sm:gap-3 shrink-0"
+                style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
               >
                 <input
                   type="text"
