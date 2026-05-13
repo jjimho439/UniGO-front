@@ -1,0 +1,9 @@
+Que la pestaña viajes resalte el viaje con reservas pendientes de confirmar
+
+Añadir botón de arrancar viaje (endpoint: cambiaEstadoViaje)
+
+Alert al valorar (añadir el botón anterior para poder valorar tras confirmar viajes)
+
+Menos prioritario:
+Avisar de las respuestas del back, que no sea solo un alert con "error al guardar tal 'entidad'"
+	Ej: viaje sin plazas
