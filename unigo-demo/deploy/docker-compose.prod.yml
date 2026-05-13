@@ -46,6 +46,23 @@ services:
     networks:
       - unigo_net
 
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    container_name: unigo_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: ${DB_USERNAME:-unigo_user}
+      PMA_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - unigo_net
+
   frontend:
     image: ${DOCKERHUB_USER}/unigo-frontend:latest
     container_name: unigo_frontend
