@@ -1,0 +1,60 @@
+services:
+
+  db:
+    image: mariadb:10.11
+    container_name: unigo_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-unigo}
+      MYSQL_USER: ${DB_USERNAME:-unigo_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - unigo_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost",
+             "-u", "${DB_USERNAME:-unigo_user}", "-p${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    image: ${DOCKERHUB_USER}/unigo-backend:latest
+    container_name: unigo_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-unigo}
+      DB_USERNAME: ${DB_USERNAME:-unigo_user}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      FRONTEND_URLS: http://localhost,http://localhost:80,http://${VPS_IP}
+      SHOW_SQL: "false"
+      FORMAT_SQL: "false"
+    networks:
+      - unigo_net
+
+  frontend:
+    image: ${DOCKERHUB_USER}/unigo-frontend:latest
+    container_name: unigo_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - unigo_net
+
+networks:
+  unigo_net:
+    driver: bridge
+
+volumes:
+  db_data:
