@@ -1,50 +1,29 @@
 import api from './api';
-import { USE_MOCK, mockDelay, mockValoraciones, mockUsuarios } from './mock-data';
 
-// ─── Mock implementations ───────────────────────────────────
-const mockService = {
-  getValoracionesRecibidas: async () => {
-    await mockDelay();
-    // Simula usuario logueado id=1 (conductor Carlos)
-    return mockValoraciones.filter(v => v.valoradoId === 1);
-  },
-  getValoracionesDadas: async () => {
-    await mockDelay();
-    return mockValoraciones.filter(v => v.valoradorId === 1);
-  },
-  crearValoracion: async (idReserva, puntuacion, comentario) => {
-    await mockDelay(600);
-    const nueva = {
-      id: mockValoraciones.length + 1,
-      reservaId: idReserva,
-      valoradoId: 3, // simulamos que valoramos al conductor del viaje
-      valorado: mockUsuarios[2],
-      valoradorId: 1,
-      valorador: mockUsuarios[0],
-      puntuacion,
-      comentario,
-      fecha: new Date().toISOString().split('T')[0],
-    };
-    mockValoraciones.push(nueva);
-    return nueva;
-  },
-};
-
-// ─── API implementations ────────────────────────────────────
+// Valoraciones recibidas por el usuario actual en su rol de conductor.
+// Forma de cada item (ver ValoracionResponse en backend): {
+//   idReserva, idViaje, puntuacion, comentario, fecha,
+//   origen, destino,
+//   otroIdUsuario, otroNombre, otroUsername
+// }
 export const getValoracionesRecibidas = async () => {
-  if (USE_MOCK) return mockService.getValoracionesRecibidas();
   const response = await api.get('/user/valoraciones/recibidas');
   return response.data;
 };
 
+// Valoraciones dadas por el usuario actual en su rol de pasajero.
 export const getValoracionesDadas = async () => {
-  if (USE_MOCK) return mockService.getValoracionesDadas();
   const response = await api.get('/user/valoraciones/dadas');
   return response.data;
 };
 
+// Crea (puntua) una reserva. El endpoint real es:
+//   PUT /user/reservas/{idReserva}/valorar?valNum=&valText=
+// Requiere reserva CONFIRMADA y viaje ya realizado (fecha pasada o COMPLETADO).
 export const crearValoracion = async (idReserva, puntuacion, comentario) => {
-  if (USE_MOCK) return mockService.crearValoracion(idReserva, puntuacion, comentario);
-  const response = await api.post('/user/valoraciones', { reservaId: idReserva, puntuacion, comentario });
+  const params = new URLSearchParams();
+  params.set('valNum', String(puntuacion));
+  params.set('valText', comentario || '');
+  const response = await api.put(`/user/reservas/${idReserva}/valorar?${params.toString()}`);
   return response.data;
 };

@@ -4,7 +4,7 @@
 // Cuando el backend esté listo, desactiva USE_MOCK en cada service.
 // ============================================================
 
-export const USE_MOCK = true;
+export const USE_MOCK = false;
 
 // Helper: simula latencia de red
 export const mockDelay = (ms = 400) =>

@@ -1,187 +1,511 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Users, CarFront, LayoutDashboard, Trash2 } from 'lucide-react';
-import { getAllViajes, getAllVehiculos, getAllPasajeros, getAllConductores, deleteViajeAdmin, updateViajeEstadoAdmin } from '../services/admin.service';
+import { useState, useEffect, useMemo } from 'react';
+import {
+  Users, Car, MapPin, Star, Trash2, RefreshCw,
+  Search, UserCheck, Shield, TrendingUp,
+} from 'lucide-react';
+import {
+  getAllUsuarios, cambiarRolUsuario,
+  getAllViajes, deleteViajeAdmin, updateViajeEstadoAdmin,
+  getAllConductores, deleteConductorByIdUsuario,
+  getAllPasajeros,
+  getAllVehiculos, deleteVehiculo,
+} from '../services/admin.service';
+import Avatar from '../components/ui/Avatar';
+
+// ── Componentes auxiliares ────────────────────────────────────────────────────
+
+const RolBadge = ({ rol }) => {
+  const cfg = rol === 'ADMIN'
+    ? 'bg-violet-100 text-violet-700'
+    : 'bg-slate-100 text-slate-600';
+  return (
+    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${cfg}`}>
+      {rol === 'ADMIN' && <Shield size={11} />}
+      {rol || 'USER'}
+    </span>
+  );
+};
+
+const EstadoBadge = ({ estado }) => {
+  const cfg = {
+    DISPONIBLE: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+    COMPLETADO: 'bg-blue-100 text-blue-700 border-blue-200',
+    CANCELADO:  'bg-red-100 text-red-700 border-red-200',
+  }[estado] ?? 'bg-slate-100 text-slate-600 border-slate-200';
+  return <span className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${cfg}`}>{estado}</span>;
+};
+
+const ReservaBadge = ({ estado }) => {
+  const cfg = {
+    CONFIRMADA: 'bg-emerald-100 text-emerald-700',
+    PENDIENTE:  'bg-amber-100 text-amber-700',
+    CANCELADA:  'bg-red-100 text-red-700',
+  }[estado] ?? 'bg-slate-100 text-slate-600';
+  return <span className={`px-2 py-0.5 rounded-md text-xs font-bold ${cfg}`}>{estado}</span>;
+};
+
+const KpiCard = ({ icon: Icon, label, value, colorBg, sub }) => (
+  <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4 shadow-sm">
+    <div className={`p-3 rounded-xl ${colorBg} shrink-0`}>
+      <Icon size={20} className="text-white" />
+    </div>
+    <div className="min-w-0">
+      <p className="text-2xl font-extrabold text-slate-900 leading-none">{value}</p>
+      <p className="text-sm text-slate-500 font-medium mt-0.5 truncate">{label}</p>
+      {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+    </div>
+  </div>
+);
+
+const Th = ({ children, right }) => (
+  <th className={`px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap ${right ? 'text-right' : ''}`}>
+    {children}
+  </th>
+);
+
+const Td = ({ children, right, muted }) => (
+  <td className={`px-4 py-3 text-sm ${muted ? 'text-slate-400' : 'text-slate-700'} ${right ? 'text-right' : ''}`}>
+    {children}
+  </td>
+);
+
+const DeleteBtn = ({ onClick, title }) => (
+  <button onClick={onClick} title={title}
+    className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+    <Trash2 size={15} />
+  </button>
+);
+
+const EmptyRows = ({ colSpan, search }) => (
+  <tr>
+    <td colSpan={colSpan} className="px-4 py-14 text-center text-slate-400">
+      <Search size={28} className="mx-auto mb-2 opacity-30" />
+      <p className="font-medium text-sm">
+        {search ? `Sin resultados para "${search}"` : 'No hay registros'}
+      </p>
+    </td>
+  </tr>
+);
+
+// ── Constantes ────────────────────────────────────────────────────────────────
+
+const TABS = [
+  { id: 'usuarios',    label: 'Usuarios',    icon: Users     },
+  { id: 'viajes',      label: 'Viajes',      icon: MapPin    },
+  { id: 'conductores', label: 'Conductores', icon: TrendingUp },
+  { id: 'pasajeros',   label: 'Pasajeros',   icon: UserCheck },
+  { id: 'vehiculos',   label: 'Vehículos',   icon: Car       },
+];
+
+// ── Componente principal ──────────────────────────────────────────────────────
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState('viajes');
-  const [data, setData] = useState([]);
+  const [all, setAll] = useState({ usuarios: [], viajes: [], conductores: [], pasajeros: [], vehiculos: [] });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('usuarios');
+  const [search, setSearch] = useState('');
+  const [actionLoading, setActionLoading] = useState(false);
 
-  useEffect(() => {
-    cargarDatos();
-  }, [activeTab]);
+  useEffect(() => { cargarTodo(); }, []);
+  useEffect(() => { setSearch(''); }, [activeTab]);
 
-  const cargarDatos = async () => {
+  const cargarTodo = async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-      setError('');
-      let result = [];
-      if (activeTab === 'viajes') result = await getAllViajes();
-      if (activeTab === 'vehiculos') result = await getAllVehiculos();
-      if (activeTab === 'pasajeros') result = await getAllPasajeros();
-      if (activeTab === 'conductores') result = await getAllConductores();
-      setData(Array.isArray(result) ? result : []);
+      const [usuarios, viajes, conductores, pasajeros, vehiculos] = await Promise.all([
+        getAllUsuarios(),
+        getAllViajes(),
+        getAllConductores(),
+        getAllPasajeros(),
+        getAllVehiculos(),
+      ]);
+      setAll({
+        usuarios:    Array.isArray(usuarios)    ? usuarios    : [],
+        viajes:      Array.isArray(viajes)      ? viajes      : [],
+        conductores: Array.isArray(conductores) ? conductores : [],
+        pasajeros:   Array.isArray(pasajeros)   ? pasajeros   : [],
+        vehiculos:   Array.isArray(vehiculos)   ? vehiculos   : [],
+      });
     } catch (err) {
-      setError('Error al cargar datos del sistema.');
+      console.error('[Admin] Error cargando datos:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteViaje = async (id) => {
-    if (window.confirm('¿Seguro que deseas eliminar este viaje globalmente?')) {
-      try {
-        await deleteViajeAdmin(id);
-        cargarDatos();
-      } catch (err) {
-        alert('No se pudo eliminar el viaje');
-      }
-    }
+  // ── Filtro de búsqueda ──────────────────────────────────────────────────────
+  const rows = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    const list = all[activeTab] ?? [];
+    if (!q) return list;
+    const match = (...vals) => vals.some(v => v?.toString().toLowerCase().includes(q));
+    return list.filter(item => {
+      if (activeTab === 'usuarios')    return match(item.nombre, item.username, item.email, item.rol);
+      if (activeTab === 'viajes')      return match(item.origen, item.destino, item.estadoViaje, item.vehiculo?.marca, item.vehiculo?.matricula);
+      if (activeTab === 'conductores') return match(item.nombre, item.username);
+      if (activeTab === 'pasajeros')   return match(item.nombre, item.username);
+      if (activeTab === 'vehiculos')   return match(item.marca, item.modelo, item.matricula, item.color);
+      return true;
+    });
+  }, [all, activeTab, search]);
+
+  // ── Acciones ────────────────────────────────────────────────────────────────
+  const withLoading = async (fn) => {
+    setActionLoading(true);
+    try { await fn(); } finally { setActionLoading(false); }
   };
 
-  const handleUpdateEstado = async (id, estado) => {
-    try {
-      await updateViajeEstadoAdmin(id, estado);
-      cargarDatos(); // Recargar datos para ver el nuevo estado
-    } catch (err) {
-      alert('Hubo un error al cambiar el estado del viaje.');
-    }
+  const handleCambiarRol = (id, nuevoRol) => withLoading(async () => {
+    await cambiarRolUsuario(id, nuevoRol);
+    setAll(prev => ({
+      ...prev,
+      usuarios: prev.usuarios.map(u => u.id === id ? { ...u, rol: nuevoRol } : u),
+    }));
+  });
+
+  const handleEstadoViaje = (id, estado) => withLoading(async () => {
+    await updateViajeEstadoAdmin(id, estado);
+    setAll(prev => ({
+      ...prev,
+      viajes: prev.viajes.map(v => v.id === id ? { ...v, estadoViaje: estado } : v),
+    }));
+  });
+
+  const handleDeleteViaje = (id) => withLoading(async () => {
+    if (!window.confirm('¿Eliminar este viaje? Se borrarán sus reservas y mensajes.')) return;
+    await deleteViajeAdmin(id);
+    setAll(prev => ({ ...prev, viajes: prev.viajes.filter(v => v.id !== id) }));
+  });
+
+  const handleDeleteConductor = (idUsuario, nombre) => withLoading(async () => {
+    if (!window.confirm(`¿Retirar el rol de conductor a ${nombre}?`)) return;
+    await deleteConductorByIdUsuario(idUsuario);
+    setAll(prev => ({ ...prev, conductores: prev.conductores.filter(c => c.idUsuario !== idUsuario) }));
+  });
+
+  const handleDeleteVehiculo = (id) => withLoading(async () => {
+    if (!window.confirm('¿Eliminar este vehículo?')) return;
+    await deleteVehiculo(id);
+    setAll(prev => ({ ...prev, vehiculos: prev.vehiculos.filter(v => v.id !== id) }));
+  });
+
+  // ── KPI cards ───────────────────────────────────────────────────────────────
+  const kpis = [
+    {
+      icon: Users,
+      label: 'Usuarios registrados',
+      value: all.usuarios.length,
+      colorBg: 'bg-blue-500',
+      sub: `${all.usuarios.filter(u => u.rol === 'ADMIN').length} admins · ${all.usuarios.filter(u => u.rol !== 'ADMIN').length} usuarios`,
+    },
+    {
+      icon: MapPin,
+      label: 'Viajes publicados',
+      value: all.viajes.length,
+      colorBg: 'bg-emerald-500',
+      sub: `${all.viajes.filter(v => v.estadoViaje === 'DISPONIBLE').length} activos · ${all.viajes.filter(v => v.estadoViaje === 'COMPLETADO').length} completados`,
+    },
+    {
+      icon: TrendingUp,
+      label: 'Conductores activos',
+      value: all.conductores.length,
+      colorBg: 'bg-violet-500',
+      sub: `${all.pasajeros.length} pasajeros registrados`,
+    },
+    {
+      icon: Car,
+      label: 'Vehículos registrados',
+      value: all.vehiculos.length,
+      colorBg: 'bg-amber-500',
+      sub: all.vehiculos.length > 0
+        ? `Media: ${(all.vehiculos.length / Math.max(all.conductores.length, 1)).toFixed(1)} por conductor`
+        : '',
+    },
+  ];
+
+  // ── Tablas por pestaña ──────────────────────────────────────────────────────
+  const renderContent = () => {
+    if (activeTab === 'usuarios') return (
+      <table className="w-full text-left">
+        <thead className="bg-slate-50 border-b border-slate-100">
+          <tr><Th>#</Th><Th>Usuario</Th><Th>Email</Th><Th>Rol actual</Th><Th right>Cambiar rol</Th></tr>
+        </thead>
+        <tbody className="divide-y divide-slate-50">
+          {rows.length === 0 ? <EmptyRows colSpan={5} search={search} /> : rows.map(u => (
+            <tr key={u.id} className="hover:bg-slate-50/60 transition-colors">
+              <Td muted>#{u.id}</Td>
+              <td className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <Avatar nombre={u.nombre || '?'} size="sm" />
+                  <div>
+                    <p className="font-semibold text-slate-800 text-sm leading-tight">{u.nombre}</p>
+                    <p className="text-xs text-slate-400">@{u.username}</p>
+                  </div>
+                </div>
+              </td>
+              <Td muted>{u.email}</Td>
+              <td className="px-4 py-3"><RolBadge rol={u.rol} /></td>
+              <td className="px-4 py-3 text-right">
+                <select
+                  value={u.rol || 'USER'}
+                  disabled={actionLoading}
+                  onChange={e => handleCambiarRol(u.id, e.target.value)}
+                  className="text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer disabled:opacity-50"
+                >
+                  <option value="USER">USER</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+
+    if (activeTab === 'viajes') return (
+      <table className="w-full text-left">
+        <thead className="bg-slate-50 border-b border-slate-100">
+          <tr><Th>#</Th><Th>Ruta</Th><Th>Fecha · Hora</Th><Th>Plazas · Precio</Th><Th>Vehículo</Th><Th>Estado</Th><Th right>Acc.</Th></tr>
+        </thead>
+        <tbody className="divide-y divide-slate-50">
+          {rows.length === 0 ? <EmptyRows colSpan={7} search={search} /> : rows.map(v => (
+            <tr key={v.id} className="hover:bg-slate-50/60 transition-colors">
+              <Td muted>#{v.id}</Td>
+              <td className="px-4 py-3">
+                <p className="font-semibold text-slate-800 text-sm">{v.origen}</p>
+                <p className="text-xs text-slate-400">→ {v.destino}</p>
+              </td>
+              <td className="px-4 py-3">
+                <p className="text-sm text-slate-700">{v.fechaSalida}</p>
+                <p className="text-xs text-slate-400">{v.horaSalida || '—'}</p>
+              </td>
+              <td className="px-4 py-3">
+                <p className="text-sm font-medium text-slate-700">{v.plazasDisponibles} plazas</p>
+                <p className="text-xs text-slate-400">{v.precioPorPlaza?.toFixed(2)}€</p>
+              </td>
+              <td className="px-4 py-3">
+                {v.vehiculo
+                  ? <span className="text-sm text-slate-600">{v.vehiculo.marca} {v.vehiculo.modelo}</span>
+                  : <span className="text-xs text-slate-300">—</span>}
+              </td>
+              <td className="px-4 py-3">
+                <select
+                  value={v.estadoViaje}
+                  disabled={actionLoading}
+                  onChange={e => handleEstadoViaje(v.id, e.target.value)}
+                  className={`px-2.5 py-1.5 text-xs font-bold rounded-lg border outline-none cursor-pointer disabled:opacity-50 ${
+                    v.estadoViaje === 'DISPONIBLE' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' :
+                    v.estadoViaje === 'CANCELADO'  ? 'bg-red-100 text-red-700 border-red-200' :
+                                                     'bg-blue-100 text-blue-700 border-blue-200'
+                  }`}
+                >
+                  <option value="DISPONIBLE">DISPONIBLE</option>
+                  <option value="COMPLETADO">COMPLETADO</option>
+                  <option value="CANCELADO">CANCELADO</option>
+                </select>
+              </td>
+              <Td right>
+                <DeleteBtn onClick={() => handleDeleteViaje(v.id)} title="Eliminar viaje" />
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+
+    if (activeTab === 'conductores') return (
+      <table className="w-full text-left">
+        <thead className="bg-slate-50 border-b border-slate-100">
+          <tr><Th>#</Th><Th>Conductor</Th><Th>Reputación</Th><Th>Valoraciones</Th><Th>Vehículos</Th><Th right>Acc.</Th></tr>
+        </thead>
+        <tbody className="divide-y divide-slate-50">
+          {rows.length === 0 ? <EmptyRows colSpan={6} search={search} /> : rows.map(c => (
+            <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
+              <Td muted>#{c.id}</Td>
+              <td className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <Avatar nombre={c.nombre || '?'} size="sm" />
+                  <div>
+                    <p className="font-semibold text-slate-800 text-sm leading-tight">{c.nombre}</p>
+                    <p className="text-xs text-slate-400">@{c.username}</p>
+                  </div>
+                </div>
+              </td>
+              <td className="px-4 py-3">
+                <div className="flex items-center gap-1.5">
+                  <Star size={14} className="text-amber-400 fill-amber-400 shrink-0" />
+                  <span className="font-bold text-slate-700 text-sm">
+                    {typeof c.reputacion === 'number' && c.reputacion >= 0 ? c.reputacion.toFixed(1) : '—'}
+                  </span>
+                </div>
+              </td>
+              <Td>{c.numValoraciones ?? 0}</Td>
+              <td className="px-4 py-3">
+                <span className="text-sm text-slate-600">{c.vehiculos?.length ?? 0} vehículo(s)</span>
+                {c.vehiculos?.length > 0 && (
+                  <p className="text-xs text-slate-400 truncate max-w-[160px]">
+                    {c.vehiculos.map(v => `${v.marca} ${v.modelo}`).join(', ')}
+                  </p>
+                )}
+              </td>
+              <Td right>
+                <DeleteBtn onClick={() => handleDeleteConductor(c.idUsuario, c.nombre)} title="Retirar rol conductor" />
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+
+    if (activeTab === 'pasajeros') return (
+      <table className="w-full text-left">
+        <thead className="bg-slate-50 border-b border-slate-100">
+          <tr><Th>#</Th><Th>Pasajero</Th><Th>ID de usuario</Th></tr>
+        </thead>
+        <tbody className="divide-y divide-slate-50">
+          {rows.length === 0 ? <EmptyRows colSpan={3} search={search} /> : rows.map(p => (
+            <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
+              <Td muted>#{p.id}</Td>
+              <td className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <Avatar nombre={p.nombre || '?'} size="sm" />
+                  <div>
+                    <p className="font-semibold text-slate-800 text-sm leading-tight">{p.nombre}</p>
+                    <p className="text-xs text-slate-400">@{p.username}</p>
+                  </div>
+                </div>
+              </td>
+              <Td muted>Usuario #{p.idUsuario}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+
+    if (activeTab === 'vehiculos') return (
+      <table className="w-full text-left">
+        <thead className="bg-slate-50 border-b border-slate-100">
+          <tr><Th>#</Th><Th>Vehículo</Th><Th>Color</Th><Th>Matrícula</Th><Th>Conductor</Th><Th right>Acc.</Th></tr>
+        </thead>
+        <tbody className="divide-y divide-slate-50">
+          {rows.length === 0 ? <EmptyRows colSpan={6} search={search} /> : rows.map(v => (
+            <tr key={v.id} className="hover:bg-slate-50/60 transition-colors">
+              <Td muted>#{v.id}</Td>
+              <td className="px-4 py-3">
+                <p className="font-semibold text-slate-800 text-sm">{v.marca} {v.modelo}</p>
+              </td>
+              <Td>{v.color || '—'}</Td>
+              <td className="px-4 py-3">
+                <span className="font-mono text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg tracking-widest">
+                  {v.matricula}
+                </span>
+              </td>
+              <Td muted>Conductor #{v.idConductor}</Td>
+              <Td right>
+                <DeleteBtn onClick={() => handleDeleteVehiculo(v.id)} title="Eliminar vehículo" />
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
   };
 
+  // ── Skeleton ─────────────────────────────────────────────────────────────────
+  if (loading) return (
+    <div className="pb-12 space-y-6 animate-pulse">
+      <div className="h-8 w-64 bg-slate-200 rounded-xl" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[1,2,3,4].map(i => <div key={i} className="h-24 bg-slate-200 rounded-2xl" />)}
+      </div>
+      <div className="h-12 bg-slate-200 rounded-2xl" />
+      <div className="h-72 bg-slate-200 rounded-2xl" />
+    </div>
+  );
+
+  // ── Render ────────────────────────────────────────────────────────────────────
   return (
-    <div className="bg-slate-50 text-slate-800 font-sans pb-12">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        <div className="mb-8">
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Panel de Control</h1>
-          <p className="mt-2 text-slate-500 font-medium">Gestión integral del sistema (Usuarios, Vehículos, Viajes).</p>
+    <div className="pb-12 space-y-6">
+
+      {/* Cabecera */}
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Panel de Control</h1>
+          <p className="text-slate-500 mt-1">Gestión integral de usuarios, viajes y vehículos</p>
         </div>
+        <button
+          onClick={cargarTodo}
+          disabled={loading}
+          className="flex items-center gap-2 text-sm font-semibold text-slate-600 border border-slate-200 rounded-xl px-4 py-2.5 hover:bg-slate-50 transition disabled:opacity-50"
+        >
+          <RefreshCw size={15} /> Actualizar
+        </button>
+      </div>
+
+      {/* KPI cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map(k => <KpiCard key={k.label} {...k} />)}
+      </div>
+
+      {/* Panel de tabla */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
 
         {/* Tabs */}
-        <div className="flex overflow-x-auto space-x-2 mb-8 bg-white p-2 rounded-2xl shadow-sm border border-slate-200">
-          {[
-            { id: 'viajes', label: 'Viajes', icon: <LayoutDashboard size={18} /> },
-            { id: 'vehiculos', label: 'Vehículos', icon: <CarFront size={18} /> },
-            { id: 'pasajeros', label: 'Pasajeros', icon: <Users size={18} /> },
-            { id: 'conductores', label: 'Conductores', icon: <Users size={18} className="text-blue-500" /> },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${
-                activeTab === tab.id
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex overflow-x-auto border-b border-slate-100 px-3 pt-2 gap-1 scrollbar-none">
+          {TABS.map(tab => {
+            const Icon = tab.icon;
+            const count = all[tab.id]?.length ?? 0;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold whitespace-nowrap transition-all border-b-2 -mb-px ${
+                  active
+                    ? 'border-blue-600 text-blue-600 bg-blue-50/40'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                <Icon size={14} />
+                {tab.label}
+                <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
+                  active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'
+                }`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Data Container */}
-        <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden">
-          {loading ? (
-             <div className="p-8 text-center text-slate-500 font-medium animate-pulse">Cargando datos...</div>
-           ) : error ? (
-            <div className="p-8 text-center text-red-500 font-medium">{error}</div>
-           ) : data.length === 0 ? (
-             <div className="p-8 text-center text-slate-500 font-medium tracking-wide">
-               No se encontraron registros de {activeTab} en la base de datos.
-             </div>
-           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-100/50 text-slate-500 text-sm border-b border-slate-200">
-                    <th className="p-4 font-semibold w-16 text-center">ID</th>
-                    {activeTab === 'viajes' && (
-                      <>
-                        <th className="p-4 font-semibold">Ruta (Origen - Destino)</th>
-                        <th className="p-4 font-semibold">Fecha</th>
-                        <th className="p-4 font-semibold">Estado</th>
-                        <th className="p-4 font-semibold text-right">Acciones</th>
-                      </>
-                    )}
-                    {activeTab === 'vehiculos' && (
-                      <>
-                        <th className="p-4 font-semibold">Marca/Modelo</th>
-                        <th className="p-4 font-semibold">Color</th>
-                      </>
-                    )}
-                    {(activeTab === 'pasajeros' || activeTab === 'conductores') && (
-                      <>
-                        <th className="p-4 font-semibold">Nombre</th>
-                        <th className="p-4 font-semibold">Username</th>
-                        {activeTab === 'conductores' && <th className="p-4 font-semibold">Reputación</th>}
-                      </>
-                    )}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="p-4 text-center text-slate-400 font-medium">#{item.id}</td>
-                      
-                      {activeTab === 'viajes' && (
-                        <>
-                          <td className="p-4 text-slate-800 font-semibold">{item.origen} → {item.destino}</td>
-                          <td className="p-4 text-slate-600">{item.fechaSalida}</td>
-                          <td className="p-4">
-                            <select
-                               value={item.estadoViaje}
-                               onChange={(e) => handleUpdateEstado(item.id, e.target.value)}
-                               className={`px-3 py-1.5 text-xs font-bold rounded-lg border-2 outline-none cursor-pointer hover:opacity-80 transition ${
-                                 item.estadoViaje === 'DISPONIBLE' ? 'bg-emerald-100 text-emerald-700 border-emerald-200 focus:border-emerald-400' :
-                                 item.estadoViaje === 'CANCELADO' ? 'bg-red-100 text-red-700 border-red-200 focus:border-red-400' :
-                                 'bg-blue-100 text-blue-700 border-blue-200 focus:border-blue-400'
-                               }`}
-                            >
-                               <option value="DISPONIBLE">DISPONIBLE</option>
-                               <option value="COMPLETADO">COMPLETADO</option>
-                               <option value="CANCELADO">CANCELADO</option>
-                            </select>
-                          </td>
-                          <td className="p-4 text-right">
-                             <button
-                               onClick={() => handleDeleteViaje(item.id)}
-                               className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-lg transition"
-                               title="Eliminar Viaje"
-                             >
-                               <Trash2 size={18} />
-                             </button>
-                          </td>
-                        </>
-                      )}
-
-                      {activeTab === 'vehiculos' && (
-                        <>
-                          <td className="p-4 text-slate-800 font-medium">{item.marca} {item.modelo}</td>
-                          <td className="p-4 text-slate-600 capitalize">{item.color}</td>
-                        </>
-                      )}
-
-                      {(activeTab === 'pasajeros' || activeTab === 'conductores') && (
-                        <>
-                          <td className="p-4 text-slate-800 font-medium">{item.nombre}</td>
-                          <td className="p-4 text-slate-600">@{item.username}</td>
-                          {activeTab === 'conductores' && (
-                            <td className="p-4 font-bold text-blue-600">⭐ {item.reputacion?.toFixed(1) || '0.0'}</td>
-                          )}
-                        </>
-                      )}
-                      
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-           )}
+        {/* Buscador */}
+        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50">
+          <div className="relative max-w-sm">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder={`Buscar en ${TABS.find(t => t.id === activeTab)?.label.toLowerCase()}…`}
+              className="w-full pl-8 pr-4 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+            />
+          </div>
         </div>
-      </main>
+
+        {/* Tabla */}
+        <div className={`overflow-x-auto ${actionLoading ? 'opacity-60 pointer-events-none' : ''}`}>
+          {renderContent()}
+        </div>
+
+        {/* Pie */}
+        <div className="px-4 py-2.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-400 font-medium">
+          <span>
+            {rows.length} de {all[activeTab]?.length ?? 0} registros
+            {search && <span> · filtrando por <b className="text-slate-500">"{search}"</b></span>}
+          </span>
+          {actionLoading && <span className="text-blue-500 animate-pulse">Guardando…</span>}
+        </div>
+      </div>
     </div>
   );
 }

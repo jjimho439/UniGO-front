@@ -10,13 +10,13 @@ export const getVehiculoById = async (id) => {
   return response.data;
 };
 
-export const createVehiculo = async (vehiculoData) => {
-  const response = await api.post('/user/vehiculos', vehiculoData);
+export const createVehiculo = async (vehiculoRequest) => {
+  const response = await api.post('/user/vehiculos', vehiculoRequest);
   return response.data;
 };
 
-export const updateVehiculo = async (id, vehiculoData) => {
-  const response = await api.put(`/user/vehiculos/${id}`, vehiculoData);
+export const updateVehiculo = async (id, vehiculoRequest) => {
+  const response = await api.put(`/user/vehiculos/${id}`, vehiculoRequest);
   return response.data;
 };
 

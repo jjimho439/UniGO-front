@@ -11,8 +11,10 @@ import Modal from '../components/ui/Modal';
 import StarRating from '../components/ui/StarRating';
 import { getReservasPasajero, cancelarReserva } from '../services/reservas.service';
 import { crearValoracion } from '../services/valoraciones.service';
+import { useNotifications } from '../context/NotificationsContext';
 
 export default function MisReservas() {
+  const { markReservasSeen } = useNotifications();
   const [reservas, setReservas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('pendientes');
@@ -25,6 +27,7 @@ export default function MisReservas() {
 
   useEffect(() => {
     cargarReservas();
+    markReservasSeen();
   }, []);
 
   const cargarReservas = async () => {
@@ -70,9 +73,18 @@ export default function MisReservas() {
     return new Date(dateString).toLocaleDateString('es-ES', options);
   };
 
-  const pendientes = reservas.filter(r => r.estado === 'PENDIENTE');
-  const confirmadas = reservas.filter(r => r.estado === 'CONFIRMADA');
-  const historial = reservas.filter(r => ['COMPLETADA', 'CANCELADA'].includes(r.estado));
+  // Considera "viaje hecho" cuando esta CONFIRMADA y o bien el viaje esta
+  // COMPLETADO o ya ha pasado su fecha de salida.
+  const isHecha = (r) => {
+    if (r.estadoReserva !== 'CONFIRMADA') return false;
+    if (r.viaje?.estadoViaje === 'COMPLETADO') return true;
+    if (r.viaje?.fechaSalida && new Date(r.viaje.fechaSalida) < new Date(new Date().toDateString())) return true;
+    return false;
+  };
+
+  const pendientes = reservas.filter(r => r.estadoReserva === 'PENDIENTE');
+  const confirmadas = reservas.filter(r => r.estadoReserva === 'CONFIRMADA' && !isHecha(r));
+  const historial = reservas.filter(r => r.estadoReserva === 'CANCELADA' || isHecha(r));
 
   const filteredReservas = activeTab === 'pendientes' ? pendientes : activeTab === 'confirmadas' ? confirmadas : historial;
 
@@ -119,7 +131,7 @@ export default function MisReservas() {
                     <p className="font-bold text-slate-800 text-sm mt-2">{reserva.viaje?.destino}</p>
                   </div>
                 </div>
-                <Badge status={reserva.estado} />
+                <Badge status={reserva.estadoReserva} />
               </div>
 
               {/* Body */}
@@ -145,24 +157,24 @@ export default function MisReservas() {
                     </div>
                     <div className="flex items-center gap-1 text-sm font-semibold text-amber-600">
                       <Star size={14} fill="currentColor" />
-                      {reserva.viaje.conductor.reputacion?.toFixed(1)}
+                      {reserva.viaje.conductor.reputacion >= 0 ? reserva.viaje.conductor.reputacion.toFixed(1) : '—'}
                     </div>
                   </div>
                 )}
 
                 {/* Actions */}
                 <div className="flex gap-2">
-                  {reserva.estado === 'PENDIENTE' && (
+                  {(reserva.estadoReserva === 'PENDIENTE' || reserva.estadoReserva === 'CONFIRMADA') && !isHecha(reserva) && (
                     <Button variant="danger" className="flex-1 text-sm py-2" onClick={() => handleCancelar(reserva.id)}>
                       <XIcon size={16} className="mr-1" /> Cancelar
                     </Button>
                   )}
-                  {reserva.estado === 'COMPLETADA' && (
+                  {isHecha(reserva) && !(reserva.valoracionNumerica > 0) && (
                     <Button className="flex-1 text-sm py-2 !bg-amber-500 hover:!bg-amber-600" onClick={() => { setValorandoReserva(reserva); setShowValorar(true); }}>
                       <Star size={16} className="mr-1" /> Valorar Viaje
                     </Button>
                   )}
-                  <Link to={`/viaje/${reserva.viajeId}`} className="flex-1">
+                  <Link to={`/viaje/${reserva.viaje?.id}`} className="flex-1">
                     <Button variant="outline" className="w-full text-sm py-2">
                       Ver Viaje
                     </Button>

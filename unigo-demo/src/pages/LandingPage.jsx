@@ -1,9 +1,15 @@
 import { Link } from 'react-router-dom';
 import { Navigation, Car, Search, CreditCard, Star, MapPin, Users, Leaf, ArrowRight, Shield, Zap, TrendingDown } from 'lucide-react';
-import { mockEstadisticas } from '../services/mock-data';
+
+const STATS = {
+  usuariosActivos: 1247,
+  viajesCompletados: 3892,
+  co2Ahorrado: '12.4 t',
+  dineroAhorrado: '28.500€',
+};
 
 export default function LandingPage() {
-  const stats = mockEstadisticas;
+  const stats = STATS;
 
   return (
     <div className="min-h-screen bg-white overflow-hidden">

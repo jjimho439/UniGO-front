@@ -105,34 +105,34 @@ export default function Valoraciones() {
         />
       ) : (
         <div className="space-y-4">
-          {valoraciones.map(v => {
-            const persona = activeTab === 'recibidas' ? v.valorador : v.valorado;
-            return (
-              <Card key={v.id} className="p-5">
-                <div className="flex items-start gap-4">
-                  <Avatar nombre={persona?.nombre || 'U'} size="md" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div>
-                        <p className="font-bold text-slate-800">{persona?.nombre}</p>
-                        <p className="text-xs text-slate-500">@{persona?.username}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <StarRating value={v.puntuacion} readonly size={16} />
-                        <span className="font-extrabold text-slate-700">{v.puntuacion}.0</span>
-                      </div>
-                    </div>
-                    {v.comentario && (
-                      <p className="mt-3 text-slate-600 text-sm leading-relaxed bg-slate-50 rounded-xl px-4 py-3 border border-slate-100">
-                        "{v.comentario}"
+          {valoraciones.map(v => (
+            <Card key={`${v.idReserva}-${activeTab}`} className="p-5">
+              <div className="flex items-start gap-4">
+                <Avatar nombre={v.otroNombre || 'U'} size="md" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <p className="font-bold text-slate-800">{v.otroNombre}</p>
+                      <p className="text-xs text-slate-500">
+                        @{v.otroUsername}
+                        {v.origen && v.destino && <span className="ml-2 text-slate-400">· {v.origen} → {v.destino}</span>}
                       </p>
-                    )}
-                    <p className="text-xs text-slate-400 mt-2">{formatDate(v.fecha)}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <StarRating value={v.puntuacion} readonly size={16} />
+                      <span className="font-extrabold text-slate-700">{v.puntuacion}.0</span>
+                    </div>
                   </div>
+                  {v.comentario && (
+                    <p className="mt-3 text-slate-600 text-sm leading-relaxed bg-slate-50 rounded-xl px-4 py-3 border border-slate-100">
+                      "{v.comentario}"
+                    </p>
+                  )}
+                  {v.fecha && <p className="text-xs text-slate-400 mt-2">{formatDate(v.fecha)}</p>}
                 </div>
-              </Card>
-            );
-          })}
+              </div>
+            </Card>
+          ))}
         </div>
       )}
     </div>

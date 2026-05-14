@@ -29,15 +29,12 @@ export default function Register() {
     setLoading(true);
     
     try {
-      const { access } = await register(formData);
-      
-      // El backend no devuelve refresh token en register según api-docs.
-      // O redirigir a Login o iniciar sesión directamente si tenemos el access token
+      const { access, refresh } = await register(formData);
       if (access) {
-         loginContext(access, ''); 
-         navigate('/dashboard');
+        loginContext(access, refresh || '');
+        navigate('/dashboard');
       } else {
-         navigate('/login');
+        navigate('/login');
       }
     } catch (err) {
       if (err.response?.status === 409) {
