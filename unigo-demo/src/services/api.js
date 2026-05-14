@@ -42,6 +42,20 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Si el error es 403 con BANNED → la cuenta fue baneada mientras la sesión estaba activa
+    if (error.response?.status === 403) {
+      const body = error.response?.data;
+      const isBanned = body?.error === 'BANNED' ||
+                       (typeof body === 'string' && body.includes('BANNED'));
+      if (isBanned) {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        sessionStorage.setItem('logout_reason', 'banned');
+        window.location.href = '/login'; // redirección dura, garantizada
+        return Promise.reject(error);
+      }
+    }
+
     // Si el error es 401 y no es ya una petición de auth/refresh (para evitar bucle infinito)
     if (error.response?.status === 401 && !originalRequest._retry && !originalRequest.url.includes('/auth/login')) {
       if (isRefreshing) {

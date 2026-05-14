@@ -85,20 +85,6 @@ export default function MisVehiculos() {
 
   const f = (setter, key) => (e) => setter(prev => ({ ...prev, [key]: e.target.value }));
 
-  const VehicleFields = ({ data, setter, loading: l, label }) => (
-    <>
-      <Input required label="Marca" placeholder="Ej: Toyota" value={data.marca} onChange={f(setter, 'marca')} />
-      <Input required label="Modelo" placeholder="Ej: Yaris" value={data.modelo} onChange={f(setter, 'modelo')} />
-      <Input required label="Color" placeholder="Ej: Gris" value={data.color} onChange={f(setter, 'color')} />
-      <Input required label="Matrícula" placeholder="Ej: 1234ABC" value={data.matricula} onChange={f(setter, 'matricula')} icon={Hash} />
-      <div className="sm:col-span-2 flex justify-end mt-2">
-        <Button type="submit" disabled={l} className="w-full sm:w-auto">
-          {l ? <Loader2 className="animate-spin w-5 h-5 mx-6" /> : label}
-        </Button>
-      </div>
-    </>
-  );
-
   return (
     <div className="pb-12">
       <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
@@ -115,7 +101,15 @@ export default function MisVehiculos() {
         <Card className="mb-8 p-6 bg-slate-50 border-blue-100">
           <h3 className="font-bold text-lg mb-4">Añadir Nuevo Vehículo</h3>
           <form onSubmit={handleCrear} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <VehicleFields data={form} setter={setForm} loading={formLoading} label="Guardar Vehículo" />
+            <Input required label="Marca" placeholder="Ej: Toyota" value={form.marca} onChange={f(setForm, 'marca')} />
+            <Input required label="Modelo" placeholder="Ej: Yaris" value={form.modelo} onChange={f(setForm, 'modelo')} />
+            <Input required label="Color" placeholder="Ej: Gris" value={form.color} onChange={f(setForm, 'color')} />
+            <Input required label="Matrícula" placeholder="Ej: 1234ABC" value={form.matricula} onChange={f(setForm, 'matricula')} icon={Hash} />
+            <div className="sm:col-span-2 flex justify-end mt-2">
+              <Button type="submit" disabled={formLoading} className="w-full sm:w-auto">
+                {formLoading ? <Loader2 className="animate-spin w-5 h-5 mx-6" /> : 'Guardar Vehículo'}
+              </Button>
+            </div>
           </form>
         </Card>
       )}

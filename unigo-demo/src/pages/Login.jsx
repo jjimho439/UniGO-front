@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Car, Lock, User, ArrowRight, Loader2 } from 'lucide-react';
 import { login } from '../services/auth.service';
@@ -14,6 +14,15 @@ export default function Login() {
   
   const navigate = useNavigate();
   const { loginContext } = useAuth();
+
+  // Si la sesión se cerró por baneo, mostrar aviso inmediatamente
+  useEffect(() => {
+    const reason = sessionStorage.getItem('logout_reason');
+    if (reason === 'banned') {
+      setError('Tu cuenta ha sido suspendida. Contacta con el administrador.');
+      sessionStorage.removeItem('logout_reason');
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
