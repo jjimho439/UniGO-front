@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Loader2, MapPin, Calendar } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Avatar from '../components/ui/Avatar';
@@ -17,6 +18,7 @@ export default function ReservasViaje() {
   const [reservas, setReservas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  const { showToast } = useToast();
 
   useEffect(() => {
     cargarDatos();
@@ -48,8 +50,8 @@ export default function ReservasViaje() {
     try {
       await updateEstadoReserva(id, idReserva, estado);
       cargarDatos();
-    } catch {
-      alert('Error al actualizar la reserva');
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Error al actualizar la reserva.');
     } finally {
       setActionLoading(null);
     }

@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Trash2, Loader2, MapPin, Calendar, Users, Eye, Car, Pencil, X, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Loader2, MapPin, Calendar, Users, Eye, Car, Pencil, X, CheckCircle2, PlayCircle } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 import { USE_MOCK, mockDelay, mockViajes } from '../services/mock-data';
-import { getMisViajes, createViaje, updateViaje, deleteViaje } from '../services/viajes.service';
+import { getMisViajes, createViaje, updateViaje, deleteViaje, cambiaEstadoViaje } from '../services/viajes.service';
 import { getMisVehiculos } from '../services/vehiculo.service';
 import { useNotifications } from '../context/NotificationsContext';
 import Button from '../components/ui/Button';
@@ -57,6 +58,7 @@ function ViajeForm({ initial, vehiculos, onSubmit, loading, submitLabel }) {
 
 export default function MisViajes() {
   const { markViajesSeen } = useNotifications();
+  const { showToast } = useToast();
   const [viajes, setViajes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [vehiculos, setVehiculos] = useState([]);
@@ -66,6 +68,8 @@ export default function MisViajes() {
 
   const [editingId, setEditingId] = useState(null);
   const [editLoading, setEditLoading] = useState(false);
+
+  const [arrancarLoading, setArrancarLoading] = useState(null);
 
   useEffect(() => {
     cargarViajes();
@@ -91,6 +95,8 @@ export default function MisViajes() {
     }
   };
 
+  const errMsg = (err, fallback) => err?.response?.data?.error || fallback;
+
   const handleCrear = async (form) => {
     setFormLoading(true);
     try {
@@ -98,8 +104,8 @@ export default function MisViajes() {
       await createViaje(payload);
       setIsFormOpen(false);
       cargarViajes();
-    } catch {
-      alert('Error guardando viaje.');
+    } catch (err) {
+      showToast(errMsg(err, 'Error al guardar el viaje.'));
     } finally {
       setFormLoading(false);
     }
@@ -112,8 +118,8 @@ export default function MisViajes() {
       await updateViaje(editingId, payload);
       setEditingId(null);
       cargarViajes();
-    } catch {
-      alert('Error actualizando el viaje.');
+    } catch (err) {
+      showToast(errMsg(err, 'Error al actualizar el viaje.'));
     } finally {
       setEditLoading(false);
     }
@@ -124,8 +130,22 @@ export default function MisViajes() {
     try {
       await deleteViaje(id);
       cargarViajes();
-    } catch {
-      alert('Error eliminando viaje');
+    } catch (err) {
+      showToast(errMsg(err, 'Error al eliminar el viaje.'));
+    }
+  };
+
+  const handleArrancar = async (id) => {
+    if (!window.confirm('¿Finalizar este viaje? Se marcará como completado y los pasajeros confirmados podrán valorarte.')) return;
+    setArrancarLoading(id);
+    try {
+      await cambiaEstadoViaje(id, 'COMPLETADO');
+      cargarViajes();
+      showToast('Viaje finalizado. ¡Los pasajeros ya pueden valorarte!', 'success');
+    } catch (err) {
+      showToast(errMsg(err, 'Error al cambiar el estado del viaje.'));
+    } finally {
+      setArrancarLoading(null);
     }
   };
 
@@ -179,8 +199,10 @@ export default function MisViajes() {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {viajes.map((viaje) => (
-            <Card key={viaje.id} className="group">
+          {viajes.map((viaje) => {
+            const pendienteCount = (viaje.reservas || []).filter(r => r.estadoReserva === 'PENDIENTE').length;
+            return (
+            <Card key={viaje.id} className={`group ${pendienteCount > 0 ? 'ring-2 ring-amber-400' : ''}`}>
               <div className="bg-slate-50 p-4 border-b border-slate-100 flex justify-between items-start gap-2">
                 <div className="min-w-0">
                   <h4 className="font-bold text-slate-800 truncate">{viaje.origen} → {viaje.destino}</h4>
@@ -188,7 +210,14 @@ export default function MisViajes() {
                     {formatDate(viaje.fechaSalida)}{viaje.horaSalida ? ` · ${viaje.horaSalida}` : ''}
                   </p>
                 </div>
-                <Badge status={viaje.estadoViaje} />
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <Badge status={viaje.estadoViaje} />
+                  {pendienteCount > 0 && (
+                    <span className="text-xs font-bold bg-amber-100 text-amber-700 border border-amber-300 px-2 py-0.5 rounded-full">
+                      {pendienteCount} pendiente{pendienteCount > 1 ? 's' : ''}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* Formulario de edición inline */}
@@ -235,6 +264,16 @@ export default function MisViajes() {
                     {viaje.estadoViaje === 'DISPONIBLE' && (
                       <>
                         <button
+                          onClick={() => handleArrancar(viaje.id)}
+                          disabled={arrancarLoading === viaje.id}
+                          className="text-slate-400 hover:text-emerald-600 p-2 rounded-lg hover:bg-emerald-50 transition disabled:opacity-50"
+                          title="Finalizar viaje (activa las valoraciones de los pasajeros)"
+                        >
+                          {arrancarLoading === viaje.id
+                            ? <Loader2 size={17} className="animate-spin" />
+                            : <PlayCircle size={17} />}
+                        </button>
+                        <button
                           onClick={() => { setEditingId(viaje.id); setIsFormOpen(false); }}
                           className="text-slate-400 hover:text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition"
                           title="Editar viaje"
@@ -254,7 +293,8 @@ export default function MisViajes() {
                 </div>
               )}
             </Card>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

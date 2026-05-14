@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Ticket, Clock, CheckCircle, History, MapPin, Calendar, Star, X as XIcon, Loader2 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Tabs from '../components/ui/Tabs';
@@ -24,6 +25,7 @@ export default function MisReservas() {
   const [valorandoReserva, setValorandoReserva] = useState(null);
   const [valoracion, setValoracion] = useState({ puntuacion: 5, comentario: '' });
   const [valorando, setValorando] = useState(false);
+  const { showToast } = useToast();
 
   useEffect(() => {
     cargarReservas();
@@ -47,8 +49,8 @@ export default function MisReservas() {
       try {
         await cancelarReserva(id);
         cargarReservas();
-      } catch {
-        alert('Error al cancelar la reserva');
+      } catch (err) {
+        showToast(err?.response?.data?.error || 'Error al cancelar la reserva.');
       }
     }
   };
@@ -60,9 +62,10 @@ export default function MisReservas() {
       setShowValorar(false);
       setValorandoReserva(null);
       setValoracion({ puntuacion: 5, comentario: '' });
-      alert('¡Valoración enviada con éxito!');
-    } catch {
-      alert('Error al enviar la valoración');
+      cargarReservas();
+      showToast('¡Valoración enviada con éxito!', 'success');
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Error al enviar la valoración.');
     } finally {
       setValorando(false);
     }

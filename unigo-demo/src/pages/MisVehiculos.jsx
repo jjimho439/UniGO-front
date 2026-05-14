@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { getMisVehiculos, createVehiculo, updateVehiculo, deleteVehiculo } from '../services/vehiculo.service';
 import { CarFront, Plus, Trash2, Loader2, AlertCircle, Pencil, X, CheckCircle2, Hash } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Card from '../components/ui/Card';
 
-const BLANK = { marca: '', modelo: '', color: '', matricula: '' };
+const BLANK = { id: '', marca: '', modelo: '', color: '', matricula: '' };
 
 export default function MisVehiculos() {
   const [vehiculos, setVehiculos] = useState([]);
@@ -46,8 +47,8 @@ export default function MisVehiculos() {
       setIsFormOpen(false);
       setForm(BLANK);
       cargarVehiculos();
-    } catch {
-      alert('Error guardando vehículo');
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Error al guardar el vehículo.');
     } finally {
       setFormLoading(false);
     }
@@ -55,7 +56,7 @@ export default function MisVehiculos() {
 
   const startEdit = (v) => {
     setEditingId(v.id);
-    setEditForm({ marca: v.marca, modelo: v.modelo, color: v.color || '', matricula: v.matricula });
+    setEditForm({ id: v.id, marca: v.marca, modelo: v.modelo, color: v.color || '', matricula: v.matricula });
     setIsFormOpen(false);
   };
 
@@ -66,8 +67,8 @@ export default function MisVehiculos() {
       await updateVehiculo(editingId, editForm);
       setEditingId(null);
       cargarVehiculos();
-    } catch {
-      alert('Error actualizando vehículo');
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Error al actualizar el vehículo.');
     } finally {
       setEditLoading(false);
     }
@@ -78,11 +79,12 @@ export default function MisVehiculos() {
     try {
       await deleteVehiculo(id);
       cargarVehiculos();
-    } catch {
-      alert('Error eliminando vehículo');
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Error al eliminar el vehículo.');
     }
   };
 
+  const { showToast } = useToast();
   const f = (setter, key) => (e) => setter(prev => ({ ...prev, [key]: e.target.value }));
 
   return (
@@ -104,7 +106,7 @@ export default function MisVehiculos() {
             <Input required label="Marca" placeholder="Ej: Toyota" value={form.marca} onChange={f(setForm, 'marca')} />
             <Input required label="Modelo" placeholder="Ej: Yaris" value={form.modelo} onChange={f(setForm, 'modelo')} />
             <Input required label="Color" placeholder="Ej: Gris" value={form.color} onChange={f(setForm, 'color')} />
-            <Input required label="Matrícula" placeholder="Ej: 1234ABC" value={form.matricula} onChange={f(setForm, 'matricula')} icon={Hash} />
+            <Input required label="Matrícula" placeholder="Ej: 1234XXX" value={form.matricula} onChange={f(setForm, 'matricula')} icon={Hash} />
             <div className="sm:col-span-2 flex justify-end mt-2">
               <Button type="submit" disabled={formLoading} className="w-full sm:w-auto">
                 {formLoading ? <Loader2 className="animate-spin w-5 h-5 mx-6" /> : 'Guardar Vehículo'}
